@@ -1,0 +1,3 @@
+../Core/Src/motorController.c:9:6:motorInit	8	static
+../Core/Src/motorController.c:16:6:clcThrottle	4	static
+../Core/Src/motorController.c:22:6:throttleControl	16	static

@@ -1,0 +1,21 @@
+GPS update rate 5Hz
+Shanif minta komunikasi 10Hz
+
+$GPGGA,time,lat,N/S,lon,E/W,fix,sats,HDOP,alt,M,geoid,M,... // Global Positioning System Fix Data
+$GPGSA,mode,fix_type,sat1,sat2,...,PDOP,HDOP,VDOP // GPS DOP and Active Satellites
+$GPGSV,total_msg,msg_num,total_sats,sat_id,elev,azim,SNR  // Satellites in View
+$GPGLL,lat,N/S,lon,E/W,time,status,mode  // Geographic Position
+$GPRMC,time,status,lat,N/S,lon,E/W,speed,course,date,... //Recommended Minimum Data
+$GPVTG,course,T,,M,speed_knots,N,speed_kmh,K,mode // Track Made Good and Speed
+
+
+//Todo List
+
+1. Buat timer untuk 10Hz data update rate 
+
+//Tambahan data untuk di transmit
+
+1. Uptime
+2. Latency
+3. GPS
+
