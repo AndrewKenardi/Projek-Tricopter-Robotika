@@ -1,7 +1,7 @@
-18:35:37 **** Incremental Build of configuration Debug for project DRONEE ****
+18:57:14 **** Incremental Build of configuration Debug for project DRONE ****
 make -j12 all 
-arm-none-eabi-size  DRONEE.elf 
+arm-none-eabi-size  DRONE.elf 
    text	   data	    bss	    dec	    hex	filename
-  59732	    612	   3080	  63424	   f7c0	DRONEE.elf
+  42960	    236	   3072	  46268	   b4bc	DRONE.elf
 Finished building: default.size.stdout
  

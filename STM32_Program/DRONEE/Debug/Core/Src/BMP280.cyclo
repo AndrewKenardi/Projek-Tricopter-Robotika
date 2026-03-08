@@ -1,7 +1,0 @@
-../Core/Src/BMP280.c:36:26:bmp280_write_register	2
-../Core/Src/BMP280.c:43:26:bmp280_read_registers	3
-../Core/Src/BMP280.c:54:26:bmp280_read_calibration_data	3
-../Core/Src/BMP280.c:88:19:bmp280_init	7
-../Core/Src/BMP280.c:119:19:bmp280_soft_reset	1
-../Core/Src/BMP280.c:126:19:bmp280_set_configuration	3
-../Core/Src/BMP280.c:153:19:bmp280_read_all	3

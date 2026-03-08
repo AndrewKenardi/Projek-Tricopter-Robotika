@@ -1,3 +1,0 @@
-../Core/Src/motorController.c:9:6:motorInit	1
-../Core/Src/motorController.c:16:6:clcThrottle	1
-../Core/Src/motorController.c:22:6:throttleControl	1
