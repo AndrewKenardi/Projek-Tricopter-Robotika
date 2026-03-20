@@ -1,0 +1,248 @@
+\documentclass[12 pt]{report}
+\usepackage[a4paper, total={6.2in, 9in}]{geometry}
+\usepackage{tocloft}
+\usepackage{color}
+\usepackage{float}
+\usepackage{graphicx}
+\usepackage{setspace}
+\usepackage{indentfirst}
+\usepackage{subfiles}
+\usepackage{tocloft}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{circuitikz}
+\usepackage{tabularx}
+\usepackage{mathtools}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[numbib]{tocbibind}
+\usepackage{longtable}
+\usepackage{caption}
+\usepackage{chngcntr}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{circuitikz}
+\usepackage{pgffor}
+\usetikzlibrary{positioning}
+\usepackage{epstopdf}
+
+\renewcommand \thesection{\Roman{section}}
+\renewcommand \thesubsection{\arabic{section}.\arabic{subsection}}
+\renewcommand \thesubsubsection{\arabic{section}.\arabic{subsection}.\arabic{subsubsection}}
+\renewcommand \figurename{Gambar}
+\renewcommand \thefigure {\arabic{section}.\arabic{figure}}
+\renewcommand \tablename{Tabel}
+\renewcommand \thetable {\arabic{section}.\arabic{subsection}.\arabic{table}}
+\renewcommand \theequation{\arabic{section}.\arabic{equation}}
+\setlength{\tabcolsep}{10pt}
+\renewcommand {\arraystretch}{1.5}
+
+\renewcommand \theparagraph {\arabic{section}.\arabic{subsection}.\arabic{subsubsection}.\arabic{paragraph}}
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+\renewcommand \contentsname {Daftar Isi}
+\renewcommand \listfigurename {Daftar Gambar}
+\renewcommand \listtablename {Daftar Tabel}
+\renewcommand \bibname {Daftar Pustaka}
+
+\renewcommand{\cfttoctitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftaftertoctitle}{\hspace*{\fill}}
+\renewcommand{\cftlottitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftafterlottitle}{\hspace*{\fill}}
+\renewcommand{\cftloftitlefont}{\hspace*{\fill}\Large\bfseries}
+\renewcommand{\cftafterloftitle}{\hspace*{\fill}}
+
+\newcommand{\ffrac}[2]{\ensuremath{\frac{\displaystyle #1}{\displaystyle #2}}}
+
+%---------------------------------------------
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+\lstdefinestyle{custom}{
+	frame = single,
+	backgroundcolor=\color{backcolour},   
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{codegray},
+	stringstyle=\color{codepurple},
+	basicstyle=\ttfamily\footnotesize,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=6pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=2
+}
+
+\lstset{style=custom}
+
+\definecolor{UGMBlue}{RGB}{0, 56, 168}
+
+% Fancyhdr setup
+\fancyhf{}
+\pagestyle{fancy}
+\fancyhead[L]{\textcolor{UGMBlue}
+{\textbf{Proposal}}}
+\fancyhead[R]{\textcolor{UGMBlue}{\textbf{\thepage}}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{UGMBlue}\leaders\hrule height \headrulewidth\hfill}}
+
+% Section and subsection formatting
+\usepackage{sectsty}
+\sectionfont{\color{UGMBlue}\Large\bfseries}
+\subsectionfont{\color{UGMBlue}\normalsize\bfseries}
+\subsubsectionfont{\color{UGMBlue}\normalsize\itshape}
+
+% Figure numbering
+\usepackage{chngcntr}
+\counterwithin{figure}{subsubsection}
+
+% Daftar gambar
+\usepackage{tocloft}
+\renewcommand{\cftsecnumwidth}{4em}
+\renewcommand{\cftfignumwidth}{6em}
+
+\usepackage{xcolor,geometry,setspace}
+
+\lstdefinestyle{mystyle}{
+	backgroundcolor=\color{backcolour},   
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{codegray},
+	stringstyle=\color{codepurple},
+	basicstyle=\ttfamily\footnotesize,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=5pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=2,
+	frame=single,
+	rulecolor=\color{black},
+	language=C++
+}
+
+\tikzset{
+    block/.style={
+        draw,
+        fill=blue!20,
+        rectangle,
+        minimum height=3em,
+        minimum width=6em
+    },
+    sum/.style={
+        draw,
+        fill=blue!20,
+        circle,
+		minimum size=1.2cm,
+        node distance=2cm,
+        path picture={
+            \draw
+                (path picture bounding box.north east) --
+                (path picture bounding box.south west)
+                (path picture bounding box.north west) --
+                (path picture bounding box.south east);
+        }
+    },
+    input/.style={coordinate},
+    output/.style={coordinate},
+    pinstyle/.style={
+        pin edge={to-,thin,black}
+    },
+    junction/.style={
+        circle,
+        fill=black,
+        minimum size=3pt,
+        inner sep=0pt
+    }
+}
+
+\title{\large \textbf{PROPOSAL ...}\\}
+\author{}
+\date{}
+
+\pgfplotsset{compat = newest}
+
+\begin{document}
+
+% HALAMAN JUDUL
+\maketitle
+\thispagestyle{empty}
+
+\begin{center}
+\includegraphics[width=5cm]{logo_ugm.png}
+\end{center}
+
+\vspace{1cm}
+
+\begin{center}
+Nama:
+\begin{itemize}[noitemsep]
+\item Andrew Fritzgerald Kenardi
+\item Muhammad Miski Anwari
+\item Muhammad Shanif Habiburohman
+\end{itemize}
+
+\vspace{3em}
+
+PROGRAM STUDI TEKNOLOGI REKAYASA INSTRUMENTASI DAN KONTROL\\
+SEKOLAH VOKASI UGM\\
+2026
+\end{center}
+
+\pagebreak
+
+% ABSTRAK
+\section*{ABSTRAK}
+...
+\pagebreak
+
+% KATA PENGANTAR
+\section*{KATA PENGANTAR}
+...
+\pagebreak
+
+% DAFTAR ISI
+\tableofcontents
+\pagebreak
+
+% ISI PROPOSAL
+\section{PENDAHULUAN}
+\input{Bab 1/bab1.tex}
+
+\pagebreak
+\section{TINJAUAN PUSTAKA}
+\input{Bab 2/bab2.tex}
+
+\pagebreak
+\section{METODOLOGI}
+\input{Bab 3/bab3.tex}
+
+\pagebreak
+\section{RENCANA ANGGARAN}
+\input{Bab 4/bab4.tex}
+
+\pagebreak
+\section{PENUTUP}
+\input{Bab 5/bab5.tex}
+
+\pagebreak
+
+% DAFTAR PUSTAKA
+\section*{DAFTAR PUSTAKA}
+
+\end{document}
