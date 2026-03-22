@@ -1,1 +1,268 @@
-....
+\subsection{Sudut Euler}
+
+\begin{equation}
+    R_z(\psi) = 
+    \begin{bmatrix}
+      cos(\psi) & -sin(\psi) & 0\\
+      sin(\psi) & cos(\psi) & 0\\
+      0 & 0 & 1
+    \end{bmatrix}
+\end{equation}
+
+\begin{equation}
+    R_y(\theta)=
+    \begin{bmatrix}
+      cos(\theta) & 0 & sin(\theta)\\
+      0 & 1 & 0 \\
+      -sin(\theta) & 0 & cos(\theta)
+    \end{bmatrix}
+\end{equation}
+
+\begin{equation}
+    R_x(\phi) =
+    \begin{bmatrix}
+      1 & 0 & 0 \\
+      0 & cos(\phi) & -sin(\phi)\\
+      0 & sin(\phi) & cos(\phi)
+    \end{bmatrix}
+\end{equation}
+
+\subsection{wb -> we}
+
+\begin{equation}
+    ^B\vec{\omega}^\phi = \begin{bmatrix}
+      \dot{\phi}\\
+      0\\
+      0
+    \end{bmatrix}
+\end{equation}
+
+\begin{equation}
+    ^B\vec{\omega}^\theta = R_x(\phi)\begin{bmatrix}
+      0\\
+      \dot{\theta}\\
+      0
+    \end{bmatrix}
+\end{equation}
+
+\begin{equation}
+    ^B\vec{\omega}^\psi = R_x(\phi) R_y(\theta)\begin{bmatrix}
+      0\\
+      0\\
+      \dot{\psi}
+    \end{bmatrix}
+\end{equation}
+
+Digabungkan:
+
+\begin{equation}
+    ^E\vec{\omega} = R_x(\phi) R_y(\theta)\begin{bmatrix}
+      0\\
+      0\\
+      \dot{\psi}
+    \end{bmatrix} + R_x(\phi)\begin{bmatrix}
+      0\\
+      \dot{\theta}\\
+      0
+    \end{bmatrix} + \begin{bmatrix}
+      \dot{\phi}\\
+      0\\
+      0
+    \end{bmatrix}
+\end{equation}
+
+
+
+
+\subsection{Tricopter}
+
+\begin{center}
+\begin{tikzpicture}[scale=1]
+  % Coordinates
+  \coordinate (A) at (0.00, 0.00);
+  \coordinate (B) at (0.00, 0.00);
+  \coordinate (D) at (0.00, 6.00);
+  \coordinate (E) at (6.00, 0.00);
+  \coordinate (H) at (1.34, 0.10);
+  \coordinate (J) at (4.33, 2.50);
+  \coordinate (K) at (-4.33, 2.50);
+  \coordinate (O) at (4.73, 3.14);
+  \coordinate (P) at (0.00, -5.00);
+  \coordinate (N) at (0.00, -5.00);
+  \coordinate (L) at (4.33, 2.50);
+  \coordinate (M) at (-4.33, 2.50);
+  \coordinate (Q) at (-4.33, 2.50);
+  \coordinate (S) at (4.33, 2.50);
+  \coordinate (T) at (-0.03, -4.96);
+  \coordinate (U) at (-5.00, 3.00);
+  \coordinate (V) at (0.02, -6.43);
+  \coordinate (K_1) at (-3.47, 2.56);
+  \coordinate (W) at (3.38, 2.63);
+  \coordinate (P_1) at (0.68, -4.88);
+
+  % Drawing
+  \draw [dotted](A) circle (5.00);
+  \draw[-Stealth, dashdotdotted] (A) -- node[above, text=black, at end] {X} (D);
+  \draw[-Stealth, dashdotted] (A) -- node[above right, text=black, at end] {Y} (E);
+  \draw[blue, very thin] (1.00, 0.00) arc (0.0:30.0:1.00);
+  \draw (A) -- node[below, text=black, midway] {L2} (J);
+  \draw[blue, very thin, loosely dotted] (J) -- (K);
+  \draw (A) -- node[above, text=black, midway] {L1} (K);
+  \node[above, text=blue] at (H) {$30^\circ$};
+  \draw (A) -- node[above right, text=black, rotate=-90, midway] {L3} (P);
+  \draw (P) circle (0.50);
+  \draw (J) circle (0.50);
+  \draw (K) circle (0.50);
+  \draw[red] (K) circle (0.15);
+  \draw[red] (J) circle (0.15);
+  \draw[red] (0, -5) circle (0.15);
+  \draw[-Stealth, green] (-4.00, 3.25) arc (66.3:159.5:0.82);
+  \draw[-Stealth, green] (-0.75, -5.25) arc (-161.6:-26.6:0.79);
+  \draw[Stealth-, green] (5.00, 2.00) arc (-36.7:77.2:0.84);
+  \node[green, above, rotate=--50] at (U) {$M1$};
+  \node[green, above, rotate=-25] at (O) {$M2$};
+  \node[green, above] at (V) {$M3$};
+  \node[above, text=red] at (K_1) {$T_1$};
+  \node[above, text=red] at (W) {$T_2$};
+  \node[above, text=red] at (P_1) {$T_3$};
+\end{tikzpicture}
+\end{center}
+
+
+
+\begin{equation}
+    ^B\vec{F_t} = \begin{bmatrix}
+      0\\
+      T_3sin(\alpha)\\
+      T_1 + T_2 + T_3cos(\alpha)
+    \end{bmatrix}
+\end{equation}
+
+
+\begin{equation}
+    ^E\vec{F_t} = \begin{bmatrix}
+      0 \\
+      0 \\
+      -mg
+    \end{bmatrix} + ^BR^E(\phi, \theta, \psi)^T\begin{bmatrix}
+      0\\
+      T_3sin(\alpha)\\
+      T_1 + T_2 + T_3cos(\alpha)
+    \end{bmatrix}
+\end{equation}
+
+\begin{equation}
+    \begin{bmatrix}
+      \ddot{x}\\
+      \ddot{y}\\
+      \ddot{z}
+    \end{bmatrix} = \frac{1}{m} [\begin{bmatrix}
+      0 \\
+      0 \\
+      -mg
+    \end{bmatrix} + ^BR^E(\phi, \theta, \psi)^T\begin{bmatrix}
+      0\\
+      T_3sin(\alpha)\\
+      T_1 + T_2 + T_3cos(\alpha)
+    \end{bmatrix}]
+\end{equation}
+
+\subsubsection{Torsi}
+
+\begin{equation}
+    \tau = rF\cdot sin(\theta)
+\end{equation}
+
+\begin{equation}
+    \vec{r_1} = \begin{bmatrix}
+      L\cdot sin(60^\circ) \\
+      L\cdot cos(60^\circ) \\
+      0
+    \end{bmatrix}
+\end{equation}
+
+\begin{equation}
+    \vec{r_2} = \begin{bmatrix}
+      L\cdot sin(60^\circ) \\
+      -L\cdot cos(60^\circ) \\
+      0
+    \end{bmatrix}
+\end{equation}
+
+\begin{equation}
+    \vec{r_2} = \begin{bmatrix}
+      0\\
+      -L\\
+      0
+    \end{bmatrix}
+\end{equation}
+
+Roll:
+
+\begin{align}
+    \tau_x &= \tau_1 - \tau_2\\
+    &= r_{1x}\cdot T_1 - r_{2x} \cdot T_2\\
+    & = \frac{\sqrt{3}}{2}L \cdot T_1 + \frac{\sqrt{3}}{2}\cdot T_2
+\end{align}
+
+Pitch:
+
+\begin{align}
+\tau_y &= \tau_1 + \tau_2 - \tau_3\\
+&= r_{1y} \cdot T_1 + r_{2y} \cdot T_2 - r_{3y} \cdot T_3\cdot cos(\alpha) \\
+&= 0.5L \cdot T_1 + 0.5L \cdot T_2 - LT_3\cdot cos(\alpha)
+\end{align}
+
+Namun karena torsi dari drag saat motor tilt:
+
+\begin{align}
+\tau_y &= 0.5L \cdot T_1 + 0.5L \cdot T_2 - LT_3\cdot cos(\alpha) - \tau_{d,3} \cdot sin(\alpha)
+\end{align}
+
+
+Yaw:
+
+
+\begin{align}
+\tau_z &= LT_3\cdot sin{\alpha} - (\tau_{d,1} + \tau_{d,2} + \tau_{d,3}) 
+\end{align}
+
+
+Maka:
+
+\begin{equation}
+    ^B\vec{\tau_t} = \begin{bmatrix}
+      \tau_x \\
+      \tau_y \\
+      \tau_z
+    \end{bmatrix} = \begin{bmatrix}
+      \frac{\sqrt{3}}{2}L \cdot T_1 + \frac{\sqrt{3}}{2}\cdot T_2\\
+      0.5L \cdot T_1 + 0.5L \cdot T_2 - LT_3\cdot cos(\alpha) - \tau_{d3} \cdot sin(\alpha) \\
+      LT_3\cdot sin{\alpha} - (\tau_{d,1} + \tau_{d,2} + \tau_{d,3}) 
+    \end{bmatrix}
+\end{equation}
+
+\begin{align}
+    ^B\vec{\tau_t} &= \vec{I}\cdot {^B\vec{\alpha}} + ^B\vec{\omega} \times (\vec{I}\cdot^B\vec{\omega})\\
+    \vec{I}\cdot {^B\vec{\alpha}} &= ^B\vec{\tau_t} - ^B\vec{\omega} \times (\vec{I}\cdot^B\vec{\omega})\\
+    {^B\vec{\alpha}} &= \vec{I}^{-1}(^B\vec{\tau_t} - ^B\vec{\omega} \times (\vec{I}\cdot^B\vec{\omega}))
+\end{align}
+
+Jika ditetapkan \(^B\vec{\omega} = \begin{bmatrix}
+  p\\
+  q\\
+  r
+\end{bmatrix}\), maka:
+\begin{align}
+\dot{p} &= \frac{1}{I_x} (\tau_x + (I_y - I_z)qr)\\
+\dot{q} &= \frac{1}{I_y} (\tau_y + (I_z - I_x)pr)\\
+\dot{r} &= \frac{1}{I_z} (\tau_z + (I_x-I_y)pq)
+\end{align}
+
+\subsubsection{aaaa}
+
+\begin{equation}
+    X = [x,y,z,\dot{x},\dot{y},\dot{z},\phi,\theta,\psi,\dot{\phi},\dot{\theta},\dot{\psi}]^T
+\end{equation}
+
+
