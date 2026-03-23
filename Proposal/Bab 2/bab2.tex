@@ -26,7 +26,6 @@
       0 & sin(\phi) & cos(\phi)
     \end{bmatrix}
 \end{equation}
-
 \subsection{wb -> we}
 
 \begin{equation}
@@ -70,9 +69,7 @@ Digabungkan:
       0
     \end{bmatrix}
 \end{equation}
-
-
-
+\subsection{Deret Maclaurin}
 
 \subsection{Tricopter}
 
@@ -128,16 +125,64 @@ Digabungkan:
 \end{tikzpicture}
 \end{center}
 
+\subsubsection{Gaya Translasi pada Body}
 
-
+\begin{align}
+    ^B\vec{F} = \begin{bmatrix}
+    F_x\\
+    F_y\\
+    F_z
+    \end{bmatrix} &= m(^B\vec{V}+^B\vec{\omega}\times ^B\vec{V})\\
+    &= m(\begin{bmatrix}
+      \dot{u}\\
+      \dot{v}\\
+      \dot{w}
+    \end{bmatrix} + \begin{bmatrix}
+      p\\
+      q\\
+      r
+    \end{bmatrix} \times \begin{bmatrix}
+      u\\
+      v\\
+      w
+    \end{bmatrix})
+\end{align}
 \begin{equation}
-    ^B\vec{F_t} = \begin{bmatrix}
+    \begin{bmatrix}
       0\\
       T_3sin(\alpha)\\
       T_1 + T_2 + T_3cos(\alpha)
+    \end{bmatrix} = m(\begin{bmatrix}
+      \dot{u}\\
+      \dot{v}\\
+      \dot{w}
+    \end{bmatrix} + \begin{bmatrix}
+      qw -rv\\
+      ru -pw\\
+      pv - qu
+    \end{bmatrix})
+\end{equation}
+
+\begin{equation}
+  \begin{bmatrix}
+      \dot{u}\\
+      \dot{v}\\
+      \dot{w}
+    \end{bmatrix} = \frac{1}{m} \begin{bmatrix}
+      0\\
+      T_3sin(\alpha)\\
+      T_1 + T_2 + T_3cos(\alpha)
+    \end{bmatrix}- \begin{bmatrix}
+      qw -rv\\
+      ru -pw\\
+      pv - qu
     \end{bmatrix}
 \end{equation}
 
+
+
+
+\subsubsection{Gaya Translasi pada Inertial Frame}
 
 \begin{equation}
     ^E\vec{F_t} = \begin{bmatrix}
@@ -151,12 +196,12 @@ Digabungkan:
     \end{bmatrix}
 \end{equation}
 
-\begin{equation}
+\begin{align}
     \begin{bmatrix}
       \ddot{x}\\
       \ddot{y}\\
       \ddot{z}
-    \end{bmatrix} = \frac{1}{m} [\begin{bmatrix}
+    \end{bmatrix} &= \frac{1}{m} [\begin{bmatrix}
       0 \\
       0 \\
       -mg
@@ -164,10 +209,18 @@ Digabungkan:
       0\\
       T_3sin(\alpha)\\
       T_1 + T_2 + T_3cos(\alpha)
-    \end{bmatrix}]
-\end{equation}
-
-\subsubsection{Torsi}
+    \end{bmatrix}]\\
+    &= \frac{1}{m} [\begin{bmatrix}
+      0 \\
+      0 \\
+      -mg
+    \end{bmatrix} + \begin{bmatrix}
+\cos\phi \sin\theta \, A - \sin\phi \, B \\
+\sin\phi \sin\theta \, A + \cos\phi \, B \\
+\cos\theta \, A
+\end{bmatrix}]
+\end{align}
+\subsubsection{Gaya Rotasi pada Body Frame}
 
 \begin{equation}
     \tau = rF\cdot sin(\theta)
@@ -258,11 +311,14 @@ Jika ditetapkan \(^B\vec{\omega} = \begin{bmatrix}
 \dot{q} &= \frac{1}{I_y} (\tau_y + (I_z - I_x)pr)\\
 \dot{r} &= \frac{1}{I_z} (\tau_z + (I_x-I_y)pq)
 \end{align}
-
-\subsubsection{aaaa}
+\subsubsection{State Space}
 
 \begin{equation}
-    X = [x,y,z,\dot{x},\dot{y},\dot{z},\phi,\theta,\psi,\dot{\phi},\dot{\theta},\dot{\psi}]^T
+    \vec{x} = [x,y,z,\dot{x},\dot{y},\dot{z},\phi,\theta,\psi,\dot{\phi},\dot{\theta},\dot{\psi}]^T
+\end{equation}
+
+\begin{equation}
+    \vec{u} = [T_1, T_2, T_3, \alpha]^T
 \end{equation}
 
 
