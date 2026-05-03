@@ -17,6 +17,7 @@
 *.lot
 *.fls
 *.fdb_latexmk
+*.synctex.gz
 
 # ======================
 # MATLAB

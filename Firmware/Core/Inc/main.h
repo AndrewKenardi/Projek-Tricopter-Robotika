@@ -61,14 +61,6 @@ void Error_Handler(void);
 /* Private defines -----------------------------------------------------------*/
 #define LED_BUILTIN_Pin GPIO_PIN_13
 #define LED_BUILTIN_GPIO_Port GPIOC
-#define TX_GPS_Pin GPIO_PIN_2
-#define TX_GPS_GPIO_Port GPIOA
-#define RX_GPS_Pin GPIO_PIN_3
-#define RX_GPS_GPIO_Port GPIOA
-#define BMP_DEBUG_Pin GPIO_PIN_5
-#define BMP_DEBUG_GPIO_Port GPIOA
-#define MPU_DEBUG_Pin GPIO_PIN_2
-#define MPU_DEBUG_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 

@@ -1,5 +1,5 @@
-#ifndef INC_DATATRANSMIT_H_
-#define INC_DATATRANSMIT_H_
+#ifndef INC_TELEMETRY_H_
+#define INC_TELEMETRY_H_
 
 #include <stdint.h>
 #include <stdio.h>
@@ -16,6 +16,6 @@ typedef struct __attribute__((packed)) {
 }remoteData;
 
 void remoteReceive_Start(UART_HandleTypeDef *huart);
-HAL_StatusTypeDef dataTransmit(UART_HandleTypeDef *huart, MPU6050_t *gyroData, bmp280_t *bmpData, CRC_HandleTypeDef *hcrc);
+HAL_StatusTypeDef dataTransmit(UART_HandleTypeDef *huart, MPU6050_t *gyroData, bmp280_t *bmpData);
 
 #endif
