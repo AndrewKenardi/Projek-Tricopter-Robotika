@@ -1,6 +1,7 @@
 #ifndef INC_DATAPROCESS_H_
 #define INC_DATAPROCESS_H_
 
+#include "main.h"
 #include "MPU6050.h"
 
 #define dt 0.1

@@ -1,11 +1,9 @@
 #ifndef INC_TELEMETRY_H_
 #define INC_TELEMETRY_H_
 
-#include <stdint.h>
-#include <stdio.h>
-#include "stm32f4xx_hal.h"   // untuk HAL_StatusTypeDef dan UART_HandleTypeDef
-#include "MPU6050.h"          // untuk MPU6050_t
+#include "main.h"
 #include "BMP280.h"
+#include "MPU6050.h"
 
 typedef struct __attribute__((packed)) {
 	float throttle;

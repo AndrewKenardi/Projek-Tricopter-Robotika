@@ -1,7 +1,5 @@
 
 #include "telemetry.h"
-#include <string.h>
-#include <stdint.h>
 #include "main.h"
 
 HAL_StatusTypeDef dataTransmit(UART_HandleTypeDef *huart, MPU6050_t *gyroData, bmp280_t *bmpData)

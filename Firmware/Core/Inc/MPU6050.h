@@ -8,8 +8,8 @@
 #ifndef INC_MPU6050_H_
 #define INC_MPU6050_H_
 
-#include <stdint.h>
-#include "stm32f4xx_hal.h"
+#include "main.h"
+
 
 // MPU6050 structure
 typedef struct
