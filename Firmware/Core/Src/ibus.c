@@ -8,6 +8,7 @@
 
 #include "ibus.h"
 
+
 /* Static variable */
 static uint8_t uart_rx_buffer[IBUS_LENGTH] = {0};
 static uint8_t fail_safe_flag = 0;

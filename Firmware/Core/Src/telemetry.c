@@ -2,20 +2,49 @@
 #include "telemetry.h"
 #include "main.h"
 
-HAL_StatusTypeDef dataTransmit(UART_HandleTypeDef *huart, MPU6050_t *gyroData, bmp280_t *bmpData)
+void copyData(){
+	remoteData.header = 0x30;
+	remoteData.alt = bmp.alt;
+	for(int i = 0; i < 4; i++){
+		remoteData.receiverData[i] = ibusData[i];
+	}
+	remoteData.wBody[0] = MPU6050.Gx;
+	remoteData.wBody[1] = MPU6050.Gy;
+	remoteData.wBody[2] = MPU6050.Gz;
+
+	remoteData.aBody[0] = MPU6050.Ax;
+	remoteData.aBody[1] = MPU6050.Ay;
+	remoteData.aBody[2] = MPU6050.Az;
+
+	for(int i = 0; i < 3; i++){
+		remoteData.wEarth[i] = wEarth[i];
+	}
+
+	for(int i = 0; i < 3; i++){
+		remoteData.vEarth[i] = vEarth[i];
+	}
+
+	for(int i = 0; i < 3; i++){
+		remoteData.posEarth[i] = pos[i];
+	}
+
+	for(int i = 0; i < 3; i++){
+		remoteData.rpyEarth[i] = angle[i];
+	}
+
+	for(int i = 0; i < 3; i++){
+		remoteData.vBody[i] = vBody[i];
+	}
+
+
+	remoteData.isArmed = (ibusData[4] == 2000) ? true : false;
+}
+
+HAL_StatusTypeDef TELEMETRY_Transmit(UART_HandleTypeDef* huart)
 {
-    float dataFloat[] = {
-        gyroData->Ax, gyroData->Ay, gyroData->Az,
-        gyroData->Gx, gyroData->Gy, gyroData->Gz,
-		bmpData->temp, bmpData->press, bmpData->alt,
-    };
+	copyData();
+    return HAL_UART_Transmit_DMA(huart, (uint8_t*)&remoteData, sizeof(remoteData));
 
-
-    uint8_t transmitBuffer[sizeof(dataFloat)];
-
-    memcpy(transmitBuffer, dataFloat, sizeof(dataFloat));
-    HAL_UART_Transmit(huart, transmitBuffer, sizeof(transmitBuffer), HAL_MAX_DELAY);
-	return HAL_OK;
 }
 
 

@@ -6,15 +6,17 @@
  */
 
 
-#ifndef INC_IBUS_H__
-#define INC_IBUS_H__
+#ifndef __IBUS_H__
+#define __IBUS_H__
 
-#include "main.h"
+#include "main.h"           // header from stm32cubemx code generate
+
+extern UART_HandleTypeDef huart1;
 
 
 /* User configuration */
 #define IBUS_UART				(&huart1)
-#define IBUS_USER_CHANNELS		4		// Use 4 channels
+#define IBUS_USER_CHANNELS		6		// Use 6 channels
 
 
 /* Defines */
