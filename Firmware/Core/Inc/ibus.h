@@ -26,15 +26,15 @@ extern UART_HandleTypeDef huart1;
 
 
 /* Main Functions */
-void ibus_init();
-bool ibus_read(uint16_t* ibus_data);
+void IBUS_init();
+bool IBUS_read(uint16_t* ibus_data);
 
 
 /* Sub Functions */
-bool ibus_is_valid();
-bool ibus_checksum();
-void ibus_update(uint16_t* ibus_data);
-void ibus_soft_failsafe(uint16_t* ibus_data, uint8_t fail_safe_max);
-void ibus_reset_failsafe();
+bool IBUS_is_valid();
+bool IBUS_checksum();
+void IBUS_update(uint16_t* ibus_data);
+void IBUS_soft_failsafe(uint16_t* ibus_data, uint8_t fail_safe_max);
+void IBUS_reset_failsafe();
 
 #endif /* __IBUS_H__ */

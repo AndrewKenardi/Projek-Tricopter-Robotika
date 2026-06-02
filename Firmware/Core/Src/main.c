@@ -24,8 +24,8 @@
 #include "telemetry.h"
 #include "BMP280.h"
 #include "MPU6050.h"
-#include "dataProcess.h"
 #include "motorController.h"
+#include "HMC5883.h"
 //#include "ibus.h"
 /* USER CODE END Includes */
 
@@ -37,14 +37,6 @@
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
 
-/*Mekanis Drone*/
-
-#define rollOffset 0;
-#define pitchOffset 0;
-#define yawOffset 0;
-#define throttle1Offset 0;
-#define throttle2Offset 0;
-#define throttle3Offset 0;
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -54,49 +46,45 @@
 
 /* Private variables ---------------------------------------------------------*/
 I2C_HandleTypeDef hi2c1;
+DMA_HandleTypeDef hdma_i2c1_rx;
 
-TIM_HandleTypeDef htim1;
+TIM_HandleTypeDef htim2;
 TIM_HandleTypeDef htim3;
-DMA_HandleTypeDef hdma_tim1_ch1_ch2_ch3;
-DMA_HandleTypeDef hdma_tim1_ch4_trig_com;
 
 UART_HandleTypeDef huart1;
-UART_HandleTypeDef huart2;
 UART_HandleTypeDef huart6;
 DMA_HandleTypeDef hdma_usart1_rx;
-DMA_HandleTypeDef hdma_usart2_rx;
-DMA_HandleTypeDef hdma_usart2_tx;
+DMA_HandleTypeDef hdma_usart6_tx;
 
 DMA_HandleTypeDef hdma_memtomem_dma2_stream0;
 DMA_HandleTypeDef hdma_memtomem_dma2_stream1;
 /* USER CODE BEGIN PV */
-bool ibus_RX_Cplt_Flag = false;
-bool ibusGetDataCplt = true;
 
 bmp280_t bmp;
 MPU6050_t MPU6050;
-remoteData_t remoteData;
+QMC5883P_Data_t kompas;
+//remoteData_t remoteData;
+paramPID_t paramPID;
+calculatePidState_t calculatePidState;
 
 uint16_t ibusData[6];
 bool isArmed = false;
-bool validRa;
 
 uint16_t ibus_data[IBUS_USER_CHANNELS];
 uint16_t motorThrottle[5];
-
-uint16_t roll;
-uint16_t pitch;
-uint16_t throttle;
-uint16_t yaw;
-
+int counter = 0;
+int16_t headingX = 0, headingY = 0, headingZ = 0;
+bool txCplt = true;
 
 
 /*Earth Frame Data*/
 float vEarth[3];
 float pos[3];
-float angle[3]= {0,0,0};
 float wEarth[3];
 float vBody[3];
+
+float test[3]= {0};
+float heading;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -105,16 +93,59 @@ static void MX_GPIO_Init(void);
 static void MX_DMA_Init(void);
 static void MX_I2C1_Init(void);
 static void MX_USART1_UART_Init(void);
-static void MX_TIM1_Init(void);
 static void MX_TIM3_Init(void);
-static void MX_USART2_UART_Init(void);
 static void MX_USART6_UART_Init(void);
+static void MX_TIM2_Init(void);
 /* USER CODE BEGIN PFP */
+
+
+int _write(int file, char *ptr, int len)
+{
+  int i=0;
+  for(i=0; i<len; i++)
+  {
+    // Mengirim karakter satu per satu ke ITM Channel 0
+    ITM_SendChar((*ptr++));
+  }
+  return len;
+}
+
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
 	if(huart == IBUS_UART)
-		ibus_reset_failsafe();
+		IBUS_reset_failsafe();
 }
+
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
+{
+	//1kHz
+	uint8_t data = 0;
+	counter++;
+	HAL_I2C_Mem_Read(&hi2c1, MPU6050_ADDR, INT_STATUS, 1, &data, 1, 5);
+	if(data &= 0x01 && counter){
+		MPU6050_Read_All(&hi2c1, &MPU6050);
+//		printf("%u,%u,%u,%u,%u,%u\n", MPU6050.Accel_X_RAW,MPU6050.Accel_Y_RAW,MPU6050.Accel_Z_RAW,MPU6050.Gyro_X_RAW,MPU6050.Gyro_Y_RAW,MPU6050.Gyro_Z_RAW);
+	}
+	//250Hz
+	if(counter == 4){
+		counter = 0;
+		HAL_I2C_Mem_Read(&hi2c1, BMP280_CHIPID, BMP280_REG_STATUS, 1, &data, 1, 5);
+		if(data == 0){
+			MPU6050.alt = bmp280_read_all(&bmp);
+		}
+
+	}
+}
+
+void HAL_UART_TxCpltCallback(UART_HandleTypeDef* huart){
+	txCplt = true;
+}
+
+
+//void HAL_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c){
+//	MPU6050_Data_Process(&MPU6050);
+//}
+
 
 /* USER CODE END PFP */
 
@@ -155,20 +186,25 @@ int main(void)
   MX_DMA_Init();
   MX_I2C1_Init();
   MX_USART1_UART_Init();
-  MX_TIM1_Init();
   MX_TIM3_Init();
-  MX_USART2_UART_Init();
   MX_USART6_UART_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+  MPU6050.heading = 0x80;
 
+  bmp.hi2c = &hi2c1;
   bmp.address = 0x76;          // atau 0x77
   bmp.comm_mode = BMP280_MODE_I2C;
 
   bmp280_init(&bmp);
   MPU6050_Init(&hi2c1);
-  ibus_init();
+  IBUS_init();
   MOTORCONTROLLER_motorInit();
-
+//  HMC5883_Init(&hi2c1);
+  QMC5883P_Init(&hi2c1);
+//  HAL_Delay(200);
+  HAL_TIM_Base_Start_IT(&htim2);
+  HAL_StatusTypeDef status;
 
   /* USER CODE END 2 */
 
@@ -176,14 +212,19 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	    bmp280_read_all(&bmp);
-	    MPU6050_Read_All(&hi2c1, &MPU6050);
-	    DATAPROCESS_body2Earth(&MPU6050, angle);
-        ibus_read(ibus_data);
-	    ibus_soft_failsafe(ibus_data, 10); // if ibus is not updated, clear ibus data.
-	    HAL_Delay(10);
-	    TELEMETRY_Transmit(&huart2);
-	    MOTORCONTROLLER_setMotorThrottle(ibus_data);
+
+	    MPU6050.heading = QMC5883P_ReadHeading(&hi2c1, &kompas);
+	    MPU6050_bodyToEarth(&MPU6050);
+//	    HMC5883_GetMeasurement(&hi2c1);
+
+
+//	    DATAPROCESS_body2Earth(&MPU6050, angle);
+//        IBUS_read(ibus_data);
+//	    IBUS_soft_failsafe(ibus_data, 10);
+	    	TELEMETRY_Transmit(&huart6);
+
+//	    MOTORCONTROLLER_setMotorThrottle(ibus_data);
+
   }
     /* USER CODE END WHILE */
 
@@ -271,88 +312,47 @@ static void MX_I2C1_Init(void)
 }
 
 /**
-  * @brief TIM1 Initialization Function
+  * @brief TIM2 Initialization Function
   * @param None
   * @retval None
   */
-static void MX_TIM1_Init(void)
+static void MX_TIM2_Init(void)
 {
 
-  /* USER CODE BEGIN TIM1_Init 0 */
+  /* USER CODE BEGIN TIM2_Init 0 */
 
-  /* USER CODE END TIM1_Init 0 */
+  /* USER CODE END TIM2_Init 0 */
 
   TIM_ClockConfigTypeDef sClockSourceConfig = {0};
   TIM_MasterConfigTypeDef sMasterConfig = {0};
-  TIM_OC_InitTypeDef sConfigOC = {0};
-  TIM_BreakDeadTimeConfigTypeDef sBreakDeadTimeConfig = {0};
 
-  /* USER CODE BEGIN TIM1_Init 1 */
+  /* USER CODE BEGIN TIM2_Init 1 */
 
-  /* USER CODE END TIM1_Init 1 */
-  htim1.Instance = TIM1;
-  htim1.Init.Prescaler = 1000;
-  htim1.Init.CounterMode = TIM_COUNTERMODE_UP;
-  htim1.Init.Period = 1599;
-  htim1.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
-  htim1.Init.RepetitionCounter = 0;
-  htim1.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
-  if (HAL_TIM_Base_Init(&htim1) != HAL_OK)
+  /* USER CODE END TIM2_Init 1 */
+  htim2.Instance = TIM2;
+  htim2.Init.Prescaler = 99;
+  htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim2.Init.Period = 1000-1;
+  htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE;
+  if (HAL_TIM_Base_Init(&htim2) != HAL_OK)
   {
     Error_Handler();
   }
   sClockSourceConfig.ClockSource = TIM_CLOCKSOURCE_INTERNAL;
-  if (HAL_TIM_ConfigClockSource(&htim1, &sClockSourceConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  if (HAL_TIM_OC_Init(&htim1) != HAL_OK)
+  if (HAL_TIM_ConfigClockSource(&htim2, &sClockSourceConfig) != HAL_OK)
   {
     Error_Handler();
   }
   sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
   sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
-  if (HAL_TIMEx_MasterConfigSynchronization(&htim1, &sMasterConfig) != HAL_OK)
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim2, &sMasterConfig) != HAL_OK)
   {
     Error_Handler();
   }
-  sConfigOC.OCMode = TIM_OCMODE_TIMING;
-  sConfigOC.Pulse = 0;
-  sConfigOC.OCPolarity = TIM_OCPOLARITY_HIGH;
-  sConfigOC.OCNPolarity = TIM_OCNPOLARITY_HIGH;
-  sConfigOC.OCFastMode = TIM_OCFAST_DISABLE;
-  sConfigOC.OCIdleState = TIM_OCIDLESTATE_RESET;
-  sConfigOC.OCNIdleState = TIM_OCNIDLESTATE_RESET;
-  if (HAL_TIM_OC_ConfigChannel(&htim1, &sConfigOC, TIM_CHANNEL_1) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  if (HAL_TIM_OC_ConfigChannel(&htim1, &sConfigOC, TIM_CHANNEL_2) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  if (HAL_TIM_OC_ConfigChannel(&htim1, &sConfigOC, TIM_CHANNEL_3) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  if (HAL_TIM_OC_ConfigChannel(&htim1, &sConfigOC, TIM_CHANNEL_4) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  sBreakDeadTimeConfig.OffStateRunMode = TIM_OSSR_DISABLE;
-  sBreakDeadTimeConfig.OffStateIDLEMode = TIM_OSSI_DISABLE;
-  sBreakDeadTimeConfig.LockLevel = TIM_LOCKLEVEL_OFF;
-  sBreakDeadTimeConfig.DeadTime = 0;
-  sBreakDeadTimeConfig.BreakState = TIM_BREAK_DISABLE;
-  sBreakDeadTimeConfig.BreakPolarity = TIM_BREAKPOLARITY_HIGH;
-  sBreakDeadTimeConfig.AutomaticOutput = TIM_AUTOMATICOUTPUT_DISABLE;
-  if (HAL_TIMEx_ConfigBreakDeadTime(&htim1, &sBreakDeadTimeConfig) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN TIM1_Init 2 */
+  /* USER CODE BEGIN TIM2_Init 2 */
 
-  /* USER CODE END TIM1_Init 2 */
+  /* USER CODE END TIM2_Init 2 */
 
 }
 
@@ -461,39 +461,6 @@ static void MX_USART1_UART_Init(void)
 }
 
 /**
-  * @brief USART2 Initialization Function
-  * @param None
-  * @retval None
-  */
-static void MX_USART2_UART_Init(void)
-{
-
-  /* USER CODE BEGIN USART2_Init 0 */
-
-  /* USER CODE END USART2_Init 0 */
-
-  /* USER CODE BEGIN USART2_Init 1 */
-
-  /* USER CODE END USART2_Init 1 */
-  huart2.Instance = USART2;
-  huart2.Init.BaudRate = 115200;
-  huart2.Init.WordLength = UART_WORDLENGTH_8B;
-  huart2.Init.StopBits = UART_STOPBITS_1;
-  huart2.Init.Parity = UART_PARITY_NONE;
-  huart2.Init.Mode = UART_MODE_TX_RX;
-  huart2.Init.HwFlowCtl = UART_HWCONTROL_NONE;
-  huart2.Init.OverSampling = UART_OVERSAMPLING_16;
-  if (HAL_UART_Init(&huart2) != HAL_OK)
-  {
-    Error_Handler();
-  }
-  /* USER CODE BEGIN USART2_Init 2 */
-
-  /* USER CODE END USART2_Init 2 */
-
-}
-
-/**
   * @brief USART6 Initialization Function
   * @param None
   * @retval None
@@ -578,18 +545,12 @@ static void MX_DMA_Init(void)
   }
 
   /* DMA interrupt init */
-  /* DMA1_Stream5_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(DMA1_Stream5_IRQn, 0, 0);
-  HAL_NVIC_EnableIRQ(DMA1_Stream5_IRQn);
-  /* DMA1_Stream6_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(DMA1_Stream6_IRQn, 0, 0);
-  HAL_NVIC_EnableIRQ(DMA1_Stream6_IRQn);
+  /* DMA1_Stream0_IRQn interrupt configuration */
+  HAL_NVIC_SetPriority(DMA1_Stream0_IRQn, 0, 0);
+  HAL_NVIC_EnableIRQ(DMA1_Stream0_IRQn);
   /* DMA2_Stream2_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(DMA2_Stream2_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(DMA2_Stream2_IRQn);
-  /* DMA2_Stream4_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(DMA2_Stream4_IRQn, 0, 0);
-  HAL_NVIC_EnableIRQ(DMA2_Stream4_IRQn);
   /* DMA2_Stream6_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(DMA2_Stream6_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(DMA2_Stream6_IRQn);
