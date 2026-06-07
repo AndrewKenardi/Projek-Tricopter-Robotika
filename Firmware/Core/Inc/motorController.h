@@ -64,7 +64,16 @@ typedef struct {
 
 
 void MOTORCONTROLLER_motorInit();
-void MOTORCONTROLLER_setMotorThrottle(uint16_t* ibusData);
-//void throttleControl(uint8_t th1, uint8_t th2, uint8_t th3, uint8_t servoTilt);
+float MOTORCONTROLLER_PID_Update(
+                 float setpoint,
+                 float measurement,
+                 float dt,
+				 int integral,
+				 int prevError,
+				 int kp,
+				 int ki,
+				 int kd);
+uint16_t map(uint16_t x, int in_min, int in_max, int out_min, int out_max);
+void MOTORCONTROLLER_setMotorThrottle(MPU6050_t* mpuData);
 
 #endif

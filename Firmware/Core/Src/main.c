@@ -59,7 +59,17 @@ DMA_HandleTypeDef hdma_usart6_tx;
 DMA_HandleTypeDef hdma_memtomem_dma2_stream0;
 DMA_HandleTypeDef hdma_memtomem_dma2_stream1;
 /* USER CODE BEGIN PV */
+typedef struct{
+	bool ibusRxCplt;
+	bool telemetryTxCplt;
+	bool mpuRxCplt;
+	bool bmpRxCplt;
+	bool qmcRxCplt;
+	int tim1Counter;
+}interruptFlag_t;
 
+
+interruptFlag_t interruptFlag;
 bmp280_t bmp;
 MPU6050_t MPU6050;
 QMC5883P_Data_t kompas;
@@ -69,22 +79,10 @@ calculatePidState_t calculatePidState;
 
 uint16_t ibusData[6];
 bool isArmed = false;
+uint16_t motorThrottle[3];
 
 uint16_t ibus_data[IBUS_USER_CHANNELS];
-uint16_t motorThrottle[5];
-int counter = 0;
-int16_t headingX = 0, headingY = 0, headingZ = 0;
-bool txCplt = true;
 
-
-/*Earth Frame Data*/
-float vEarth[3];
-float pos[3];
-float wEarth[3];
-float vBody[3];
-
-float test[3]= {0};
-float heading;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -97,55 +95,52 @@ static void MX_TIM3_Init(void);
 static void MX_USART6_UART_Init(void);
 static void MX_TIM2_Init(void);
 /* USER CODE BEGIN PFP */
-
-
-int _write(int file, char *ptr, int len)
-{
-  int i=0;
-  for(i=0; i<len; i++)
-  {
-    // Mengirim karakter satu per satu ke ITM Channel 0
-    ITM_SendChar((*ptr++));
-  }
-  return len;
-}
-
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
-{
-	if(huart == IBUS_UART)
-		IBUS_reset_failsafe();
-}
-
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
 {
 	//1kHz
-	uint8_t data = 0;
-	counter++;
-	HAL_I2C_Mem_Read(&hi2c1, MPU6050_ADDR, INT_STATUS, 1, &data, 1, 5);
-	if(data &= 0x01 && counter){
-		MPU6050_Read_All(&hi2c1, &MPU6050);
-//		printf("%u,%u,%u,%u,%u,%u\n", MPU6050.Accel_X_RAW,MPU6050.Accel_Y_RAW,MPU6050.Accel_Z_RAW,MPU6050.Gyro_X_RAW,MPU6050.Gyro_Y_RAW,MPU6050.Gyro_Z_RAW);
+	uint8_t data = 2;
+	interruptFlag.tim1Counter++;
+	if(interruptFlag.tim1Counter == 36 && interruptFlag.telemetryTxCplt){
+		interruptFlag.tim1Counter = 0;
+		interruptFlag.telemetryTxCplt = false;
+		TELEMETRY_Transmit(&huart6, &MPU6050);
 	}
-	//250Hz
-	if(counter == 4){
-		counter = 0;
+
+	if(interruptFlag.tim1Counter%4 == 0){
 		HAL_I2C_Mem_Read(&hi2c1, BMP280_CHIPID, BMP280_REG_STATUS, 1, &data, 1, 5);
 		if(data == 0){
+			interruptFlag.bmpRxCplt = false;
 			MPU6050.alt = bmp280_read_all(&bmp);
 		}
+	}
 
+	HAL_I2C_Mem_Read(&hi2c1, MPU6050_ADDR, INT_STATUS, 1, &data, 1, 5);
+	if(data &= 0x01){
+		interruptFlag.mpuRxCplt = false;
+		MPU6050_Read_All(&hi2c1, &MPU6050);
+	}
+
+	if(interruptFlag.tim1Counter >= 36){
+		interruptFlag.tim1Counter = 0;
 	}
 }
 
 void HAL_UART_TxCpltCallback(UART_HandleTypeDef* huart){
-	txCplt = true;
+
 }
 
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart){
+	if(huart == IBUS_UART){
+		interruptFlag.ibusRxCplt = false;
+	    IBUS_reset_failsafe();
+	    interruptFlag.ibusRxCplt = true;
+	}
+}
 
-//void HAL_I2C_MemRxCpltCallback(I2C_HandleTypeDef *hi2c){
-//	MPU6050_Data_Process(&MPU6050);
-//}
+void HAL_I2C_RxCpltCallback(I2C_HandleTypeDef* hi2c)
+{
 
+}
 
 /* USER CODE END PFP */
 
@@ -193,38 +188,28 @@ int main(void)
   MPU6050.heading = 0x80;
 
   bmp.hi2c = &hi2c1;
-  bmp.address = 0x76;          // atau 0x77
+  bmp.address = 0x76;
   bmp.comm_mode = BMP280_MODE_I2C;
 
   bmp280_init(&bmp);
   MPU6050_Init(&hi2c1);
   IBUS_init();
   MOTORCONTROLLER_motorInit();
-//  HMC5883_Init(&hi2c1);
   QMC5883P_Init(&hi2c1);
-//  HAL_Delay(200);
   HAL_TIM_Base_Start_IT(&htim2);
-  HAL_StatusTypeDef status;
-
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+//	    MPU6050.heading = QMC5883P_ReadHeading(&hi2c1, &kompas);
+	    IBUS_read(ibus_data);
+	    IBUS_soft_failsafe(ibus_data, 10);
+	    HAL_Delay(10);
+//	    MPU6050_bodyToEarth(&MPU6050);
 
-	    MPU6050.heading = QMC5883P_ReadHeading(&hi2c1, &kompas);
-	    MPU6050_bodyToEarth(&MPU6050);
-//	    HMC5883_GetMeasurement(&hi2c1);
-
-
-//	    DATAPROCESS_body2Earth(&MPU6050, angle);
-//        IBUS_read(ibus_data);
-//	    IBUS_soft_failsafe(ibus_data, 10);
-	    	TELEMETRY_Transmit(&huart6);
-
-//	    MOTORCONTROLLER_setMotorThrottle(ibus_data);
-
+		MOTORCONTROLLER_setMotorThrottle(&MPU6050);
   }
     /* USER CODE END WHILE */
 
