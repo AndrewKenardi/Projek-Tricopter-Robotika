@@ -7,17 +7,10 @@
 #include "ibus.h"
 #include "MPU6050.h"
 
-#define remoteMaxValue 1600
-#define remoteMinValue 1000
-
-
-
-
 /*
  * PID CONTROL
  */
 
-extern int angle[3];
 
 extern TIM_HandleTypeDef htim3;
 
@@ -60,6 +53,14 @@ typedef struct {
 	int kdPitchRate;
 	int prevErrorPitchRate;
 	int integralPitchRate;
+
+	int kpYawRate;
+	int kiYawRate;
+	int kdYawRate;
+	int prevErrorYawRate;
+	int integralYawRate;
+
+	float headingTarget;
 }paramPID_t;
 
 
@@ -72,8 +73,14 @@ float MOTORCONTROLLER_PID_Update(
 				 int prevError,
 				 int kp,
 				 int ki,
-				 int kd);
-uint16_t map(uint16_t x, int in_min, int in_max, int out_min, int out_max);
-void MOTORCONTROLLER_setMotorThrottle(MPU6050_t* mpuData);
+				 int kd,
+				 bool yawClc);
+int mapu(uint16_t x, uint16_t in_min, uint16_t in_max, int out_min, int out_max);
+float mapf(float x,
+           float in_min,
+           float in_max,
+           float out_min,
+           float out_max);
+void MOTORCONTROLLER_setMotorThrottle(MPU6050_t* mpuData, uint16_t* ibusData);
 
 #endif
