@@ -127,21 +127,12 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef* htim)
 	}
 }
 
-void HAL_UART_TxCpltCallback(UART_HandleTypeDef* huart){
-
-}
-
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef* huart){
 	if(huart == IBUS_UART){
 		interruptFlag.ibusRxCplt = false;
 	    IBUS_reset_failsafe();
 	    interruptFlag.ibusRxCplt = true;
 	}
-}
-
-void HAL_I2C_RxCpltCallback(I2C_HandleTypeDef* hi2c)
-{
-
 }
 
 /* USER CODE END PFP */
@@ -188,6 +179,7 @@ int main(void)
   MX_TIM2_Init();
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
+  HAL_Delay(3000);
   MPU6050.heading = 0x80;
 
   bmp.hi2c = &hi2c1;
@@ -216,6 +208,7 @@ int main(void)
 	  		TIM3->CCR1 = 1000;
 	  		TIM3->CCR2 = 1000;
 	  		TIM3->CCR3 = 1000;
+	  		TIM1->CCR2 = 18700;
 	  	} else{
 //	    MPU6050_bodyToEarth(&MPU6050);
 

@@ -225,11 +225,11 @@ void MPU6050_Read_All(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct)
     }
     else
     {
-        DataStruct->KalmanAngleY = Kalman_getAngle(&KalmanY, pitch, DataStruct->Gy, dt);
+        DataStruct->KalmanAngleX = Kalman_getAngle(&KalmanY, pitch, DataStruct->Gy, dt);
     }
-    if (fabs(DataStruct->KalmanAngleY) > 90)
-        DataStruct->Gx = -DataStruct->Gx;
-    DataStruct->KalmanAngleX = Kalman_getAngle(&KalmanX, roll, DataStruct->Gx, dt);
+    if (fabs(DataStruct->KalmanAngleX) > 90)
+        DataStruct->Gy = -DataStruct->Gy;
+    DataStruct->KalmanAngleY = Kalman_getAngle(&KalmanX, roll, DataStruct->Gx, dt);
 }
 
 

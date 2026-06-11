@@ -36,6 +36,7 @@ extern "C" {
 #include <stdint.h>
 #include <string.h>
 #include <math.h>
+#include <stdlib.h>
 
 /* USER CODE END Includes */
 
