@@ -184,19 +184,7 @@ HAL_StatusTypeDef QMC5883P_Init(I2C_HandleTypeDef *hi2c) {
  * @param  data: pointer ke struct hasil pembacaan
  * @retval HAL Status
  */
-float QMC5883P_ReadHeading(I2C_HandleTypeDef *hi2c, QMC5883P_Data_t *data) {
-    uint8_t raw_buffer[6];
-    HAL_StatusTypeDef status;
-
-    // 1. Baca 6 byte sekaligus dari sensor via I2C
-    status = HAL_I2C_Mem_Read(hi2c, QMC5883P_I2C_ADDR, QMC_REG_DATA_X_LSB, I2C_MEMADD_SIZE_8BIT, raw_buffer, 6, 100);
-
-    // Proteksi: Jika I2C error/kabel lepas, langsung keluar dan return -1.0f
-    if (status != HAL_OK) {
-        return -1.0f;
-    }
-
-    // 2. Gabungkan byte mentah (Little Endian) ke struct
+float QMC5883P_ReadHeading(I2C_HandleTypeDef *hi2c, QMC5883P_Data_t *data, uint8_t* raw_buffer) {
     data->x = (int16_t)((raw_buffer[1] << 8) | raw_buffer[0]);
     data->y = (int16_t)((raw_buffer[3] << 8) | raw_buffer[2]);
     data->z = (int16_t)((raw_buffer[5] << 8) | raw_buffer[4]);

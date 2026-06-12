@@ -2,7 +2,7 @@
 #include "motorController.h"
 #include "ibus.h"
 
-extern int ibus_data[6];
+extern int ibus_data[IBUS_USER_CHANNELS];
 extern paramPID_t paramPID;
 extern MPU6050_t MPU6050;
 extern uint16_t motorThrottle[3];
@@ -21,7 +21,7 @@ int mapu(uint16_t x, uint16_t in_min, uint16_t in_max, int out_min, int out_max)
            (in_max - in_min) + out_min;
 }
 
-float mapf(float x,
+float mapf(uint16_t x,
            float in_min,
            float in_max,
            float out_min,
@@ -62,7 +62,7 @@ void MOTORCONTROLLER_motorInit(){
 	paramPID.kiRollRate = 0;
 	paramPID.kdRollRate = 0;
 
-	paramPID.kpPitchRate = 2;
+	paramPID.kpPitchRate = 1;
 	paramPID.kiPitchRate = 0;
 	paramPID.kdPitchRate = 0;
 
@@ -71,7 +71,7 @@ void MOTORCONTROLLER_motorInit(){
 	paramPID.kdYawRate = 0;
 
 
-	HAL_Delay(5000);
+	HAL_Delay(2000);
 
 }
 
@@ -122,16 +122,16 @@ void MOTORCONTROLLER_setMotorThrottle(MPU6050_t* mpuData, uint16_t* ibusData){
 	float output[9] = {0};
 	yawHoldActive = true;
 
-	int rollInput, pitchInput, yawInput;
+	int rollInput, pitchInput, yawRateInput;
 	float roll, pitch, yaw;
 
-	double dt = (double)(HAL_GetTick() - timerPID) / 1000;
+	paramPID.dt = (double)(HAL_GetTick() - timerPID) / 1000;
 	timerPID = HAL_GetTick();
 
 	if(abs(ibusData[3] - YAW_CENTER) >  YAW_DEADBAND){
 		yawHoldActive = false;
-		yawInput = mapu(ibusData[3], 1000, 2000, -150, 150);
-		output[5] = MOTORCONTROLLER_PID_Update(yawInput, mpuData->Gz, dt, paramPID.integralYawRate, paramPID.prevErrorYawRate, paramPID.kpYawRate, paramPID.kiYawRate, paramPID.kdYawRate, 0);
+		yawRateInput = mapu(ibusData[3], 1000, 2000, -20, 20);
+		output[5] = MOTORCONTROLLER_PID_Update(yawRateInput, mpuData->Gz, paramPID.dt, paramPID.integralYawRate, paramPID.prevErrorYawRate, paramPID.kpYawRate, paramPID.kiYawRate, paramPID.kdYawRate, 0);
 
 	}else{
 
@@ -140,31 +140,31 @@ void MOTORCONTROLLER_setMotorThrottle(MPU6050_t* mpuData, uint16_t* ibusData){
 			yawHoldActive = true;
 		}
 
-		output[2] = MOTORCONTROLLER_PID_Update(paramPID.headingTarget, (double)mpuData->heading, dt, paramPID.integralYaw, paramPID.prevErrorYaw, paramPID.kpYaw, paramPID.kiYaw, paramPID.kdYaw, 1);
-		output[5] = MOTORCONTROLLER_PID_Update(output[2], mpuData->Gz, dt, paramPID.integralYawRate, paramPID.prevErrorYawRate, paramPID.kpYawRate, paramPID.kiYawRate, paramPID.kdYawRate, 0);
+		output[2] = MOTORCONTROLLER_PID_Update(paramPID.headingTarget, (double)mpuData->heading, paramPID.dt, paramPID.integralYaw, paramPID.prevErrorYaw, paramPID.kpYaw, paramPID.kiYaw, paramPID.kdYaw, 1);
+		output[5] = MOTORCONTROLLER_PID_Update(output[2], mpuData->Gz, paramPID.dt, paramPID.integralYawRate, paramPID.prevErrorYawRate, paramPID.kpYawRate, paramPID.kiYawRate, paramPID.kdYawRate, 0);
 
 	}/////
 
 	volatile float thrust = (float)ibusData[2];
 
-	rollInput = (int)mapu(ibusData[0], 1000, 2000, -30, 30);
-	pitchInput = (int)mapu(ibusData[1], 1000, 2000, -30, 30);
+	rollInput = (int)mapu(ibusData[0], 1000, 2000, -5, 5);
+	pitchInput = (int)mapu(ibusData[1], 1000, 2000, -5, 5);
 
-	output[0] = MOTORCONTROLLER_PID_Update(rollInput, mpuData->KalmanAngleX, dt, paramPID.integralRoll, paramPID.prevErrorRoll, paramPID.kpRoll, paramPID.kiRoll, paramPID.kdRoll, 0);
-	output[1] = MOTORCONTROLLER_PID_Update(pitchInput, mpuData->KalmanAngleY, dt, paramPID.integralPitch, paramPID.prevErrorPitch, paramPID.kpPitch, paramPID.kiPitch, paramPID.kdPitch, 0);
+	output[0] = MOTORCONTROLLER_PID_Update(rollInput, mpuData->KalmanAngleX, paramPID.dt, paramPID.integralRoll, paramPID.prevErrorRoll, paramPID.kpRoll, paramPID.kiRoll, paramPID.kdRoll, 0);
+	output[1] = MOTORCONTROLLER_PID_Update(pitchInput, mpuData->KalmanAngleY, paramPID.dt, paramPID.integralPitch, paramPID.prevErrorPitch, paramPID.kpPitch, paramPID.kiPitch, paramPID.kdPitch, 0);
 
 
-	output[3] = MOTORCONTROLLER_PID_Update(output[0], mpuData->GxKalman, dt, paramPID.integralRollRate, paramPID.prevErrorRollRate, paramPID.kpRollRate, paramPID.kiRollRate, paramPID.kdRollRate, 0);
-	output[4] = MOTORCONTROLLER_PID_Update(output[1], mpuData->GyKalman, dt, paramPID.integralPitchRate, paramPID.prevErrorPitchRate, paramPID.kpPitchRate, paramPID.kiPitchRate, paramPID.kdPitchRate, 0);
+	output[3] = MOTORCONTROLLER_PID_Update(output[0], mpuData->GxKalman, paramPID.dt, paramPID.integralRollRate, paramPID.prevErrorRollRate, paramPID.kpRollRate, paramPID.kiRollRate, paramPID.kdRollRate, 0);
+	output[4] = MOTORCONTROLLER_PID_Update(output[1], mpuData->GyKalman, paramPID.dt, paramPID.integralPitchRate, paramPID.prevErrorPitchRate, paramPID.kpPitchRate, paramPID.kiPitchRate, paramPID.kdPitchRate, 0);
 
-	roll = output[3];
-	pitch = output[4];
-	yaw = output[5];
+	paramPID.roll = output[3];
+	paramPID.pitch = output[4];
+	paramPID.yaw = output[5];
 
 	//mT[0]: kiri depan; mT[1]: belakang; mT[2] kanan depan, mT[3]: servo;
 	motorThrottle[0] = thrust + roll + pitch;
 	motorThrottle[2] = thrust - roll + pitch;
-	motorThrottle[1] = thrust - (pitch*2) + 10;
+	motorThrottle[1] = (thrust + (thrust-1000)) - (pitch*2) + 10;
 	motorThrottle[3] = 18700;
 
 	for(int i = 0; i < 3; i++){

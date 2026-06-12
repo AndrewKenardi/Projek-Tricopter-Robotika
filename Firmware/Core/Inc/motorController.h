@@ -30,11 +30,11 @@ typedef struct {
 	int prevErrorRoll;
 	int integralRoll;
 
-	int kpPitch;
-	int kiPitch;
-	int kdPitch;
-	int prevErrorPitch;
-	int integralPitch;
+	float kpPitch;
+	float kiPitch;
+	float kdPitch;
+	float prevErrorPitch;
+	float integralPitch;
 
 	int kpYaw;
 	int kiYaw;
@@ -61,6 +61,11 @@ typedef struct {
 	int integralYawRate;
 
 	float headingTarget;
+	double dt;
+
+	float roll;
+	float pitch;
+	float yaw;
 }paramPID_t;
 
 
@@ -76,7 +81,7 @@ float MOTORCONTROLLER_PID_Update(
 				 int kd,
 				 bool yawClc);
 int mapu(uint16_t x, uint16_t in_min, uint16_t in_max, int out_min, int out_max);
-float mapf(float x,
+float mapf(uint16_t x,
            float in_min,
            float in_max,
            float out_min,

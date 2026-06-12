@@ -22,7 +22,7 @@ typedef struct {
 
 // Prototype Fungsi Library
 HAL_StatusTypeDef QMC5883P_Init(I2C_HandleTypeDef *hi2c);
-float QMC5883P_ReadHeading(I2C_HandleTypeDef *hi2c, QMC5883P_Data_t *data);
+float QMC5883P_ReadHeading(I2C_HandleTypeDef *hi2c, QMC5883P_Data_t *data, uint8_t* raw_buffer);
 
 //
 //extern I2C_HandleTypeDef hi2c1;

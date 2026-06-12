@@ -30,6 +30,7 @@
 
 
 #include "stm32f4xx_hal.h"
+#include "main.h"
 
 
 // Communication Modes
@@ -83,18 +84,18 @@ typedef struct {
     bmp280_mode_t comm_mode;   ///< Communication mode: I2C or SPI
     uint8_t address;           ///< I2C address (default 0x76)
     // Calibration Data
-    uint16_t dig_T1;
-    int16_t dig_T2;
-    int16_t dig_T3;
-    uint16_t dig_P1;
-    int16_t dig_P2;
-    int16_t dig_P3;
-    int16_t dig_P4;
-    int16_t dig_P5;
-    int16_t dig_P6;
-    int16_t dig_P7;
-    int16_t dig_P8;
-    int16_t dig_P9;
+    float dig_T1;
+    float dig_T2;
+    float dig_T3;
+    float dig_P1;
+    float dig_P2;
+    float dig_P3;
+    float dig_P4;
+    float dig_P5;
+    float dig_P6;
+    float dig_P7;
+    float dig_P8;
+    float dig_P9;
 
     float temp;
     float press;
@@ -119,7 +120,7 @@ HAL_StatusTypeDef bmp280_init(bmp280_t *bmp);
  * @param pressure_raw Pointer to store raw pressure
  * @return HAL status
  */
-float bmp280_read_all(bmp280_t *bmp);
+float bmp280_read_all(bmp280_t *bmp, uint8_t* data);
 
 /**
  * @brief Calculate actual temperature from raw data

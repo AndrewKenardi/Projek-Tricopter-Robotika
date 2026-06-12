@@ -16,7 +16,7 @@ extern UART_HandleTypeDef huart1;
 
 /* User configuration */
 #define IBUS_UART				(&huart1)
-#define IBUS_USER_CHANNELS		6		// Use 6 channels
+#define IBUS_USER_CHANNELS		14		// Use 6 channels
 
 
 /* Defines */
