@@ -37,6 +37,12 @@
 const uint16_t i2c_timeout = 100;
 const double Accel_Z_corrector = 14418.0;
 
+float gxOffset = 3.9f;
+float gyOffset = 1.2f;
+float gzOffset = 0.94f;
+
+float azOffset = 0.1f;
+
 uint32_t timer = 0;
 uint32_t timer1 = 0;
 
@@ -91,67 +97,10 @@ HAL_StatusTypeDef MPU6050_Init(I2C_HandleTypeDef *hi2c1)
     return HAL_ERROR;
 }
 
-void MPU6050_Read_Accel(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct)
+
+float Kalman_getAngle(Kalman_t *Kalman, float newAngle, float newRate, float dt)
 {
-    uint8_t Rec_Data[6];
-
-    // Read 6 BYTES of data starting from ACCEL_XOUT_H register
-
-    HAL_I2C_Mem_Read(hi2c1, MPU6050_ADDR, ACCEL_XOUT_H_REG, 1, Rec_Data, 6, i2c_timeout);
-
-    DataStruct->Accel_X_RAW = (int16_t)(Rec_Data[0] << 8 | Rec_Data[1]);
-    DataStruct->Accel_Y_RAW = (int16_t)(Rec_Data[2] << 8 | Rec_Data[3]);
-    DataStruct->Accel_Z_RAW = (int16_t)(Rec_Data[4] << 8 | Rec_Data[5]);
-
-    /*** convert the RAW values into acceleration in 'g'
-         we have to divide according to the Full scale value set in FS_SEL
-         I have configured FS_SEL = 0. So I am dividing by 16384.0
-         for more details check ACCEL_CONFIG Register              ****/
-
-    DataStruct->Ax = DataStruct->Accel_X_RAW / 16384.0;
-    DataStruct->Ay = DataStruct->Accel_Y_RAW / 16384.0;
-    DataStruct->Az = DataStruct->Accel_Z_RAW / Accel_Z_corrector;
-}
-
-void MPU6050_Read_Gyro(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct)
-{
-    uint8_t Rec_Data[6];
-
-    // Read 6 BYTES of data starting from GYRO_XOUT_H register
-
-    HAL_I2C_Mem_Read(hi2c1, MPU6050_ADDR, GYRO_XOUT_H_REG, 1, Rec_Data, 6, i2c_timeout);
-
-    DataStruct->Gyro_X_RAW = (int16_t)(Rec_Data[0] << 8 | Rec_Data[1]);
-    DataStruct->Gyro_Y_RAW = (int16_t)(Rec_Data[2] << 8 | Rec_Data[3]);
-    DataStruct->Gyro_Z_RAW = (int16_t)(Rec_Data[4] << 8 | Rec_Data[5]);
-
-    /*** convert the RAW values into dps (�/s)
-         we have to divide according to the Full scale value set in FS_SEL
-         I have configured FS_SEL = 0. So I am dividing by 131.0
-         for more details check GYRO_CONFIG Register              ****/
-
-    DataStruct->Gx = DataStruct->Gyro_X_RAW / 131.0;
-    DataStruct->Gy = DataStruct->Gyro_Y_RAW / 131.0;
-    DataStruct->Gz = DataStruct->Gyro_Z_RAW / 131.0;
-}
-
-void MPU6050_Read_Temp(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct)
-{
-    uint8_t Rec_Data[2];
-    int16_t temp;
-
-    // Read 2 BYTES of data starting from TEMP_OUT_H_REG register
-
-    HAL_I2C_Mem_Read(hi2c1, MPU6050_ADDR, TEMP_OUT_H_REG, 1, Rec_Data, 2, i2c_timeout);
-
-    temp = (int16_t)(Rec_Data[0] << 8 | Rec_Data[1]);
-    DataStruct->Temperature = (float)((int16_t)temp / (float)340.0 + (float)36.53);
-}
-
-
-double Kalman_getAngle(Kalman_t *Kalman, double newAngle, double newRate, double dt)
-{
-    double rate = newRate - Kalman->bias;
+    float rate = newRate - Kalman->bias;
     Kalman->angle += dt * rate;
 
     Kalman->P[0][0] += dt * (dt * Kalman->P[1][1] - Kalman->P[0][1] - Kalman->P[1][0] + Kalman->Q_angle);
@@ -159,17 +108,17 @@ double Kalman_getAngle(Kalman_t *Kalman, double newAngle, double newRate, double
     Kalman->P[1][0] -= dt * Kalman->P[1][1];
     Kalman->P[1][1] += Kalman->Q_bias * dt;
 
-    double S = Kalman->P[0][0] + Kalman->R_measure;
-    double K[2];
+    float S = Kalman->P[0][0] + Kalman->R_measure;
+    float K[2];
     K[0] = Kalman->P[0][0] / S;
     K[1] = Kalman->P[1][0] / S;
 
-    double y = newAngle - Kalman->angle;
+    float y = newAngle - Kalman->angle;
     Kalman->angle += K[0] * y;
     Kalman->bias += K[1] * y;
 
-    double P00_temp = Kalman->P[0][0];
-    double P01_temp = Kalman->P[0][1];
+    float P00_temp = Kalman->P[0][0];
+    float P01_temp = Kalman->P[0][1];
 
     Kalman->P[0][0] -= K[0] * P00_temp;
     Kalman->P[0][1] -= K[0] * P01_temp;
@@ -180,12 +129,9 @@ double Kalman_getAngle(Kalman_t *Kalman, double newAngle, double newRate, double
 };
 
 
-void MPU6050_Read_All(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct)
+void MPU6050_Read_All(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct, uint8_t* Rec_Data)
 {
-    uint8_t Rec_Data[14];
-    // Read 14 BYTES of data starting from ACCEL_XOUT_H register
 
-    HAL_I2C_Mem_Read(hi2c1, MPU6050_ADDR, ACCEL_XOUT_H_REG, 1, Rec_Data, 14, i2c_timeout);
     DataStruct->Accel_X_RAW = (int16_t)(Rec_Data[0] << 8 | Rec_Data[1]);
     DataStruct->Accel_Y_RAW = (int16_t)(Rec_Data[2] << 8 | Rec_Data[3]);
     DataStruct->Accel_Z_RAW = (int16_t)(Rec_Data[4] << 8 | Rec_Data[5]);
@@ -196,18 +142,18 @@ void MPU6050_Read_All(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct)
 
     DataStruct->Ax = DataStruct->Accel_X_RAW / 16384.0;
     DataStruct->Ay = DataStruct->Accel_Y_RAW / 16384.0;
-    DataStruct->Az = DataStruct->Accel_Z_RAW / Accel_Z_corrector;
+    DataStruct->Az = DataStruct->Accel_Z_RAW / Accel_Z_corrector - azOffset;
     DataStruct->Temperature = (float)((int16_t)DataStruct->Temperature / (float)340.0 + (float)36.53);
-    DataStruct->Gx = DataStruct->Gyro_X_RAW / 131.0;
-    DataStruct->Gy = DataStruct->Gyro_Y_RAW / 131.0;
-    DataStruct->Gz = DataStruct->Gyro_Z_RAW / 131.0;
+    DataStruct->Gx = DataStruct->Gyro_X_RAW / 131.0 + gxOffset;
+    DataStruct->Gy = DataStruct->Gyro_Y_RAW / 131.0 + gyOffset;
+    DataStruct->Gz = DataStruct->Gyro_Z_RAW / 131.0 + gzOffset;
 
 //  Kalman angle solve
-	double dt = (double)(HAL_GetTick() - timer) / 1000;
+    float dt = (float)(HAL_GetTick() - timer) / 1000;
 	timer = HAL_GetTick();
 
-    double roll;
-    double roll_sqrt = sqrt(
+    float roll;
+    float roll_sqrt = sqrt(
         DataStruct->Accel_X_RAW * DataStruct->Accel_X_RAW + DataStruct->Accel_Z_RAW * DataStruct->Accel_Z_RAW);
     if (roll_sqrt != 0.0)
     {
@@ -217,7 +163,7 @@ void MPU6050_Read_All(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct)
     {
         roll = 0.0;
     }
-    double pitch = atan2(-DataStruct->Accel_X_RAW, DataStruct->Accel_Z_RAW) * RAD_TO_DEG;
+    float pitch = atan2(-DataStruct->Accel_X_RAW, DataStruct->Accel_Z_RAW) * RAD_TO_DEG;
     if ((pitch < -90 && DataStruct->KalmanAngleY > 90) || (pitch > 90 && DataStruct->KalmanAngleY < -90))
     {
         KalmanY.angle = pitch;
@@ -225,11 +171,11 @@ void MPU6050_Read_All(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct)
     }
     else
     {
-        DataStruct->KalmanAngleX = Kalman_getAngle(&KalmanY, pitch, DataStruct->Gy, dt);
+        DataStruct->KalmanAngleX = Kalman_getAngle(&KalmanY, pitch, DataStruct->Gy, dt) + 2.0f;
     }
     if (fabs(DataStruct->KalmanAngleX) > 90)
         DataStruct->Gy = -DataStruct->Gy;
-    DataStruct->KalmanAngleY = Kalman_getAngle(&KalmanX, roll, DataStruct->Gx, dt);
+    DataStruct->KalmanAngleY = Kalman_getAngle(&KalmanX, roll, DataStruct->Gx, dt) + 1.5f;
 }
 
 
@@ -279,4 +225,3 @@ void MPU6050_bodyToEarth(MPU6050_t* MPU6050){
     MPU6050->KalmanAngleXPrev = MPU6050->KalmanAngleX;
     MPU6050->KalmanAngleYPrev = MPU6050->KalmanAngleY;
 }
-

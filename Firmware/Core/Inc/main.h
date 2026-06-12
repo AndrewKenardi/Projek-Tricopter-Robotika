@@ -84,6 +84,17 @@ void Error_Handler(void);
 #define LED_BUILTIN_GPIO_Port GPIOC
 
 /* USER CODE BEGIN Private defines */
+typedef struct{
+	bool ibusRxCplt;
+	bool telemetryTxCplt;
+	bool isMpuClc;
+	bool isBmpClc;
+	bool isQmcClc;
+	bool isMpuRx;
+	bool isBmpRx;
+	bool isQmcRx;
+	int tim1Counter;
+}interruptFlag_t;
 
 /* USER CODE END Private defines */
 

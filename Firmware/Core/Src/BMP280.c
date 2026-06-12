@@ -6,8 +6,6 @@
  */
 
 #include "BMP280.h"
-#include <string.h>
-#include <math.h>
 
 
 int32_t T_fine;
@@ -48,19 +46,19 @@ static HAL_StatusTypeDef bmp280_read_calibration_data(bmp280_t *bmp) {
     }
 
     // Parse calibration data
-    bmp->dig_T1 = (uint16_t)(calib_data[1] << 8 | calib_data[0]);
-    bmp->dig_T2 = (int16_t)(calib_data[3] << 8 | calib_data[2]);
-    bmp->dig_T3 = (int16_t)(calib_data[5] << 8 | calib_data[4]);
+    bmp->dig_T1 = (float)((uint16_t)(calib_data[1] << 8 | calib_data[0]));
+    bmp->dig_T2 = (float)((int16_t)(calib_data[3] << 8 | calib_data[2]));
+    bmp->dig_T3 = (float)((int16_t)(calib_data[5] << 8 | calib_data[4]));
 
-    bmp->dig_P1 = (uint16_t)(calib_data[7] << 8 | calib_data[6]);
-    bmp->dig_P2 = (int16_t)(calib_data[9] << 8 | calib_data[8]);
-    bmp->dig_P3 = (int16_t)(calib_data[11] << 8 | calib_data[10]);
-    bmp->dig_P4 = (int16_t)(calib_data[13] << 8 | calib_data[12]);
-    bmp->dig_P5 = (int16_t)(calib_data[15] << 8 | calib_data[14]);
-    bmp->dig_P6 = (int16_t)(calib_data[17] << 8 | calib_data[16]);
-    bmp->dig_P7 = (int16_t)(calib_data[19] << 8 | calib_data[18]);
-    bmp->dig_P8 = (int16_t)(calib_data[21] << 8 | calib_data[20]);
-    bmp->dig_P9 = (int16_t)(calib_data[23] << 8 | calib_data[22]);
+    bmp->dig_P1 = (float)((uint16_t)(calib_data[7] << 8 | calib_data[6]));
+    bmp->dig_P2 = (float)((int16_t)(calib_data[9] << 8 | calib_data[8]));
+    bmp->dig_P3 = (float)((int16_t)(calib_data[11] << 8 | calib_data[10]));
+    bmp->dig_P4 = (float)((int16_t)(calib_data[13] << 8 | calib_data[12]));
+    bmp->dig_P5 = (float)((int16_t)(calib_data[15] << 8 | calib_data[14]));
+    bmp->dig_P6 = (float)((int16_t)(calib_data[17] << 8 | calib_data[16]));
+    bmp->dig_P7 = (float)((int16_t)(calib_data[19] << 8 | calib_data[18]));
+    bmp->dig_P8 = (float)((int16_t)(calib_data[21] << 8 | calib_data[20]));
+    bmp->dig_P9 = (float)((int16_t)(calib_data[23] << 8 | calib_data[22]));
 
     return HAL_OK;
 }
@@ -131,48 +129,38 @@ HAL_StatusTypeDef bmp280_set_configuration(bmp280_t *bmp, bmp280_operating_mode_
 }
 
 // Read Raw Data Function
-float bmp280_read_all(bmp280_t *bmp) {
-    uint8_t data[6];
-    HAL_StatusTypeDef status;
+float bmp280_read_all(bmp280_t *bmp, uint8_t* data) {
 
-    // Baca 6 byte mulai dari PRESS_MSB (0xF7)
-    status = bmp280_read_registers(bmp, BMP280_REG_PRESS_MSB, data, 6);
-    if (status != HAL_OK)
-        return HAL_ERROR;
 
     // Gabungkan byte menjadi raw int32_t
     int32_t adc_P = ((int32_t)data[0] << 12) | ((int32_t)data[1] << 4) | ((int32_t)(data[2] >> 4));
     int32_t adc_T = ((int32_t)data[3] << 12) | ((int32_t)data[4] << 4) | ((int32_t)(data[5] >> 4));
 
     // Kompensasi suhu
-    float var1, var2;
-    var1 = (((float)adc_T) / 16384.0f - ((float)bmp->dig_T1) / 1024.0f) * ((float)bmp->dig_T2);
-    var2 = ((((float)adc_T) / 131072.0f - ((float)bmp->dig_T1) / 8192.0f) *
-            (((float)adc_T) / 131072.0f - ((float)bmp->dig_T1) / 8192.0f)) *
-           ((float)bmp->dig_T3);
+    float var1, var2, var3;
+    var3 = ((float)adc_T) / 131072.0f - (bmp->dig_T1) / 8192.0f;
+    var1 = (((float)adc_T) / 16384.0f - (bmp->dig_T1) / 1024.0f) * (bmp->dig_T2);
+    var2 = var3 * var3 * ((float)bmp->dig_T3);
     bmp->T_fine = (int32_t)(var1 + var2);
-    bmp->temp = (float)(bmp->T_fine) / 5120.0f;  // Celcius
+    bmp->temp = bmp->T_fine / 5120.0f;  // Celcius
 
     // Kompensasi tekanan
-    var1 = ((float)bmp->T_fine / 2.0f) - 64000.0f;
-    var2 = var1 * var1 * ((float)bmp->dig_P6) / 32768.0f;
-    var2 = var2 + var1 * ((float)bmp->dig_P5) * 2.0f;
-    var2 = (var2 / 4.0f) + (((float)bmp->dig_P4) * 65536.0f);
-    var1 = (((float)bmp->dig_P3) * var1 * var1 / 524288.0f + ((float)bmp->dig_P2) * var1) / 524288.0f;
-    var1 = (1.0f + var1 / 32768.0f) * ((float)bmp->dig_P1);
+    var1 = bmp->T_fine / 2.0f - 64000.0f;
+    var2 = var1 * var1 * bmp->dig_P6 / 32768.0f;
+    var2 = var2 + var1 * bmp->dig_P5 * 2.0f;
+    var2 = (var2 / 4.0f) + ((bmp->dig_P4) * 65536.0f);
+    var1 = ((bmp->dig_P3) * var1 * var1 / 524288.0f + (bmp->dig_P2) * var1) / 524288.0f;
+    var1 = (1.0f + var1 / 32768.0f) * (bmp->dig_P1);
     if (var1 == 0.0f) return HAL_ERROR; // avoid division by zero
 
     float p = 1048576.0f - (float)adc_P;
     p = (p - (var2 / 4096.0f)) * 6250.0f / var1;
-    var1 = ((float)bmp->dig_P9) * p * p / 2147483648.0f;
-    var2 = p * ((float)bmp->dig_P8) / 32768.0f;
-    bmp->press = p + (var1 + var2 + ((float)bmp->dig_P7)) / 16.0f;  // Pa
+    var1 = (bmp->dig_P9) * p * p / 2147483648.0f;
+    var2 = p * (bmp->dig_P8) / 32768.0f;
+    bmp->press = p + (var1 + var2 + (bmp->dig_P7)) / 16.0f;  // Pa
 
     // Hitung altitude
     bmp->alt = 44330.0f * (1.0f - powf(bmp->press / 101325.0f, 0.1903f)); // meter
 
     return bmp->alt;
 }
-
-
-

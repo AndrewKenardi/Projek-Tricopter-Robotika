@@ -12,6 +12,7 @@
 
 #include "main.h"
 
+
 #define RAD_TO_DEG 57.295779513082320876798154814105
 
 #define WHO_AM_I_REG 0x75
@@ -32,34 +33,38 @@
 typedef struct __attribute__((packed))
 {
 	uint8_t header;
-    double Ax;
-    double Ay;
-    double Az;
+    float Ax;
+    float Ay;
+    float Az;
 
-    double Gx;
-    double Gy;
-    double Gz;
+    float Gx;
+    float Gy;
+    float Gz;
 
-    double KalmanAngleX;
-    double KalmanAngleY;
+    float KalmanAngleX;
+    float KalmanAngleY;
 
-    double GxKalman;
-    double GyKalman;
+    float GxKalman;
+    float GyKalman;
 
-    double Axe;
-    double Aye;
-    double Aze;
+    float Axe;
+    float Aye;
+    float Aze;
 
-    double Vxe;
-    double Vye;
-    double Vze;
+    float Vxe;
+    float Vye;
+    float Vze;
 
-    double Xe;
-    double Ye;
-    double Ze;
+    float Xe;
+    float Ye;
+    float Ze;
 
     float heading;
     float alt;
+
+    float gxBias;
+    float gyBias;
+    float gzBias;
 
     int16_t Accel_X_RAW;
     int16_t Accel_Y_RAW;
@@ -79,12 +84,12 @@ typedef struct __attribute__((packed))
 // Kalman structure
 typedef struct
 {
-    double Q_angle;
-    double Q_bias;
-    double R_measure;
-    double angle;
-    double bias;
-    double P[2][2];
+    float Q_angle;
+    float Q_bias;
+    float R_measure;
+    float angle;
+    float bias;
+    float P[2][2];
 } Kalman_t;
 
 HAL_StatusTypeDef MPU6050_Init(I2C_HandleTypeDef *hi2c1);
@@ -95,12 +100,13 @@ void MPU6050_Read_Gyro(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct);
 
 void MPU6050_Read_Temp(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct);
 
-void MPU6050_Read_All(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct);
+void MPU6050_Read_All(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct, uint8_t* Rec_Data);
 
 void MPU6050_Data_Process(MPU6050_t * DataStruct);
 
-double Kalman_getAngle(Kalman_t *Kalman, double newAngle, double newRate, double dt);
+float Kalman_getAngle(Kalman_t *Kalman, float newAngle, float newRate, float dt);
 
 void MPU6050_bodyToEarth(MPU6050_t* MPU6050);
 
+void MPU6050_Calibration();
 #endif /* INC_GY521_H_ */
