@@ -24,7 +24,7 @@ float mt = 0.479f;
 float g  = 9.81f;
 
 // Batas yaw rate yang bisa dikomando dari stick (rad/s)
-const float max_yaw_rate = 150.0f * (float)M_PI / 180.0f;   // ~150 deg/s
+const float max_yaw_rate = 30.0f * (float)M_PI / 180.0f;   // ~150 deg/s
 
 /*CH1: M1, CH2: M2, CH3: M3, CH4: SERVO */
 /*Ibus Data 0:Roll; 1:Pitch; 2: Throttle; 3: Yaw; 4: isArmed  */
@@ -67,54 +67,39 @@ void MOTORCONTROLLER_motorInit() {
 	paramPID.integralPitch = 0.0f; paramPID.prevErrorPitch = 0.0f;
 }
 
-float MOTORCONTROLLER_PID_Update(float setpoint, float measurement, float dt,
-        calculatePidState_t axis, paramPID_t *pid, bool yawClc) {
+/* Satu fungsi, hitung taux/tauy/tauz sekaligus -- tidak ada lagi
+ * pemanggilan fungsi PID generik berulang per sumbu. */
+void MOTORCONTROLLER_calculateAttitudePID(
+    float phi_des, float theta_des, float r_des,
+    float phi_act, float theta_act,
+    float p_gyro, float q_gyro, float r_gyro,
+    paramPID_t *pid, float dt,
+    float *taux, float *tauy, float *tauz)
+{
+    // ---- ROLL: P+I pada error sudut, D dari gyro langsung (bukan dari error) ----
+    float errPhi = phi_des - phi_act;
+    pid->integralRoll += errPhi * dt;
+    if (pid->integralRoll > 5.0f)  pid->integralRoll = 5.0f;
+    if (pid->integralRoll < -5.0f) pid->integralRoll = -5.0f;
+    *taux = pid->kpRoll * errPhi + pid->kiRoll * pid->integralRoll - pid->kdRoll * p_gyro;
+    pid->prevErrorRoll = errPhi;   // disimpan utk telemetri/diagnostik, tdk dipakai di rumus D
 
-    float kp, ki, kd;
-    float *integral, *prevError;
+    // ---- PITCH: P+I pada error sudut, D dari gyro langsung ----
+    float errTheta = theta_des - theta_act;
+    pid->integralPitch += errTheta * dt;
+    if (pid->integralPitch > 5.0f)  pid->integralPitch = 5.0f;
+    if (pid->integralPitch < -5.0f) pid->integralPitch = -5.0f;
+    *tauy = pid->kpPitch * errTheta + pid->kiPitch * pid->integralPitch - pid->kdPitch * q_gyro;
+    pid->prevErrorPitch = errTheta;
 
-    switch (axis) {
-        case clcRoll:
-            kp = pid->kpRoll; ki = pid->kiRoll; kd = pid->kdRoll;
-            integral = &pid->integralRoll; prevError = &pid->prevErrorRoll;
-            break;
-        case clcPitch:
-            kp = pid->kpPitch; ki = pid->kiPitch; kd = pid->kdPitch;
-            integral = &pid->integralPitch; prevError = &pid->prevErrorPitch;
-            break;
-        case clcYaw:
-            kp = pid->kpYaw; ki = pid->kiYaw; kd = pid->kdYaw;
-            integral = &pid->integralYaw; prevError = &pid->prevErrorYaw;
-            break;
-        case clcYawRate:
-            kp = pid->kpYawRate; ki = pid->kiYawRate; kd = pid->kdYawRate;
-            integral = &pid->integralYawRate; prevError = &pid->prevErrorYawRate;
-            break;
-        default:
-            // clcRollRate/clcPitchRate belum dipakai di arsitektur ini
-            return 0.0f;
-    }
-
-    float error = setpoint - measurement;
-
-    if (yawClc) {
-        // Hanya relevan untuk perbandingan SUDUT absolut (heading-hold).
-        // Tidak dipakai untuk yaw RATE karena rate tidak pernah wraparound.
-        while (error > M_PI)  error -= 2.0f * M_PI;
-        while (error < -M_PI) error += 2.0f * M_PI;
-    }
-
-    *integral += error * dt;
-
-    // Anti-windup sederhana
-    if (*integral > 5.0f)  *integral = 5.0f;
-    if (*integral < -5.0f) *integral = -5.0f;
-
-    float derivative = (error - (*prevError)) / dt;
-    float output = (kp * error) + (ki * (*integral)) + (kd * derivative);
-
-    *prevError = error;
-    return output;
+    // ---- YAW: PID penuh pada error RATE (r_des vs r_gyro) ----
+    float errR = r_des - r_gyro;
+    pid->integralYawRate += errR * dt;
+    if (pid->integralYawRate > 5.0f)  pid->integralYawRate = 5.0f;
+    if (pid->integralYawRate < -5.0f) pid->integralYawRate = -5.0f;
+    float derivR = (errR - pid->prevErrorYawRate) / dt;
+    *tauz = pid->kpYawRate * errR + pid->kiYawRate * pid->integralYawRate + pid->kdYawRate * derivR;
+    pid->prevErrorYawRate = errR;
 }
 
 void MOTORCONTROLLER_setMotorThrottle(MPU6050_t *mpuData, uint16_t *ibusData) {
@@ -126,15 +111,13 @@ void MOTORCONTROLLER_setMotorThrottle(MPU6050_t *mpuData, uint16_t *ibusData) {
 
     float phi_des   = mapu(ibusData[0], 1000, 2000, -max_tilt_rad, max_tilt_rad);
     float theta_des = mapu(ibusData[1], 1000, 2000, -max_tilt_rad, max_tilt_rad);
-
-    // Yaw: stick -> SETPOINT RATE (rad/s), bukan sudut absolut lagi
-    float r_des = mapu(ibusData[3], 1000, 2000, -max_yaw_rate, max_yaw_rate);
+    float r_des     = mapu(ibusData[3], 1000, 2000, -max_yaw_rate, max_yaw_rate);
 
     float hover_thrust = mt * g;
     float Fz_des = mapu(ibusData[2], 1000, 2000, -hover_thrust, hover_thrust);
 
     // ============================================================
-    //  2. ATTITUDE / RATE CONTROL LOOP
+    //  2. ATTITUDE / RATE CONTROL -- SATU PEMANGGILAN SAJA
     // ============================================================
     float phi_aktual   = mpuData->KalmanAngleX * (M_PI / 180.0f);
     float theta_aktual = mpuData->KalmanAngleY * (M_PI / 180.0f);
@@ -143,26 +126,21 @@ void MOTORCONTROLLER_setMotorThrottle(MPU6050_t *mpuData, uint16_t *ibusData) {
     float q_gyro = mpuData->Gy * (M_PI / 180.0f);
     float r_gyro = mpuData->Gz * (M_PI / 180.0f);
 
-    // Torsi Roll (taux) - angle PID + damping manual dari gyro
-    float taux = MOTORCONTROLLER_PID_Update(phi_des, phi_aktual, dt, clcRoll, &paramPID, false);
-    taux -= paramPID.kdRoll * p_gyro;
-
-    // Torsi Pitch (tauy) - angle PID + damping manual dari gyro
-    float tauy = MOTORCONTROLLER_PID_Update(theta_des, theta_aktual, dt, clcPitch, &paramPID, false);
-    tauy -= paramPID.kdPitch * q_gyro;
-
-    // Torsi Yaw (tauz) - RATE PID langsung, r_des vs r_gyro
-    // (tidak perlu damping manual tambahan lagi -- itu sudah jadi tugas
-    //  Kd di dalam loop rate ini sendiri, kalau nanti diperlukan)
-    float tauz = MOTORCONTROLLER_PID_Update(r_des, r_gyro, dt, clcYawRate, &paramPID, false);
+    float taux, tauy, tauz;
+    MOTORCONTROLLER_calculateAttitudePID(
+        phi_des, theta_des, r_des,
+        phi_aktual, theta_aktual,
+        p_gyro, q_gyro, r_gyro,
+        &paramPID, dt,
+        &taux, &tauy, &tauz);
 
     // ============================================================
     //  3. CONTROL ALLOCATION & MIXER MATRIX
     // ============================================================
     float uz_mixer = -(hover_thrust + Fz_des);
 
-    float Omega1 = -l0/(2*kt*(l0+l2))*uz_mixer - 1/(2*l1*kt)*taux + l0/(2*kt*(l0+l2))*tauy;
-    float Omega2 = -l0/(2*kt*(l0+l2))*uz_mixer + 1/(2*l1*kt)*taux + l0/(2*kt*(l0+l2))*tauy;
+    float Omega1 = -l0/(2*kt*(l0+l2))*uz_mixer + 1/(2*l1*kt)*taux + l0/(2*kt*(l0+l2))*tauy;
+    float Omega2 = -l0/(2*kt*(l0+l2))*uz_mixer - 1/(2*l1*kt)*taux + l0/(2*kt*(l0+l2))*tauy;
     float Omega3 = -l2/(kt*(l0+l2))*uz_mixer - 1/(kt*(l0+l2))*tauy;
     float Omega4 = -kd/(kt*kt*l0)*uz_mixer + 1/kt*tauz;
 
@@ -181,7 +159,7 @@ void MOTORCONTROLLER_setMotorThrottle(MPU6050_t *mpuData, uint16_t *ibusData) {
     int pwm_servo = 1500 + (int)(alpha * 764.8f);
 
     TIM3->CCR1 = (pwm_m1 > 2000) ? 2000 : ((pwm_m1 < 1000) ? 1000 : pwm_m1);
-    TIM3->CCR2 = (pwm_m2 > 2000) ? 2000 : ((pwm_m2 < 1000) ? 1000 : pwm_m2);
-    TIM3->CCR3 = (pwm_m3 > 2000) ? 2000 : ((pwm_m3 < 1000) ? 1000 : pwm_m3);
+    TIM3->CCR3 = (pwm_m2 > 2000) ? 2000 : ((pwm_m2 < 1000) ? 1000 : pwm_m2);
+    TIM3->CCR2 = (pwm_m3 > 2000) ? 2000 : ((pwm_m3 < 1000) ? 1000 : pwm_m3);
     TIM2->CCR1 = (pwm_servo > 1900) ? 1900 : ((pwm_servo < 1100) ? 1100 : pwm_servo);
 }
