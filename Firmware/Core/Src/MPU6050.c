@@ -37,11 +37,11 @@
 const uint16_t i2c_timeout = 100;
 const double Accel_Z_corrector = 14418.0;
 
-float gxOffset = 3.9f;
-float gyOffset = 1.2f;
-float gzOffset = 0.94f;
+float gxOffset = -5.4f;
+float gyOffset = -0.88f;
+float gzOffset = 2.0f;
 
-float azOffset = 0.1f;
+float azOffset = -0.1f;
 
 uint32_t timer = 0;
 uint32_t timer1 = 0;
@@ -142,7 +142,7 @@ void MPU6050_Read_All(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct, uint8_t* 
 
     DataStruct->Ax = DataStruct->Accel_X_RAW / 16384.0;
     DataStruct->Ay = DataStruct->Accel_Y_RAW / 16384.0;
-    DataStruct->Az = DataStruct->Accel_Z_RAW / Accel_Z_corrector - azOffset;
+    DataStruct->Az = DataStruct->Accel_Z_RAW / Accel_Z_corrector + azOffset;
     DataStruct->Temperature = (float)((int16_t)DataStruct->Temperature / (float)340.0 + (float)36.53);
     DataStruct->Gx = DataStruct->Gyro_X_RAW / 131.0 + gxOffset;
     DataStruct->Gy = DataStruct->Gyro_Y_RAW / 131.0 + gyOffset;
@@ -171,57 +171,58 @@ void MPU6050_Read_All(I2C_HandleTypeDef *hi2c1, MPU6050_t *DataStruct, uint8_t* 
     }
     else
     {
-        DataStruct->KalmanAngleX = Kalman_getAngle(&KalmanY, pitch, DataStruct->Gy, dt) + 2.0f;
+        DataStruct->KalmanAngleX = Kalman_getAngle(&KalmanY, pitch, DataStruct->Gy, dt);
+        DataStruct->KalmanAngleX += 4.2f;
     }
     if (fabs(DataStruct->KalmanAngleX) > 90)
         DataStruct->Gy = -DataStruct->Gy;
-    DataStruct->KalmanAngleY = Kalman_getAngle(&KalmanX, roll, DataStruct->Gx, dt) + 1.5f;
+    DataStruct->KalmanAngleY = Kalman_getAngle(&KalmanX, roll, DataStruct->Gx, dt);
 }
 
 
-void MPU6050_bodyToEarth(MPU6050_t* MPU6050){
-
-    float roll_rad  = MPU6050->KalmanAngleX * (M_PI / 180.0f);
-    float pitch_rad = MPU6050->KalmanAngleY * (M_PI / 180.0f);
-    float yaw_rad   = MPU6050->heading * (M_PI / 180.0f);
-
-
-    float cr = cosf(roll_rad);
-    float sr = sinf(roll_rad);
-    float cp = cosf(pitch_rad);
-    float sp = sinf(pitch_rad);
-    float cy = cosf(yaw_rad);
-    float sy = sinf(yaw_rad);
-
-    MPU6050->Axe  = (cy*cp)*MPU6050->Ax +
-                    (cy*sp*sr - sy*cr)*MPU6050->Ay +
-                    (cy*sp*cr + sy*sr)*MPU6050->Az;
-
-    MPU6050->Aye = (sy*cp)*MPU6050->Ax +
-                    (sy*sp*sr + cy*cr)*MPU6050->Ay +
-                    (sy*sp*cr - cy*sr)*MPU6050->Az;
-
-    MPU6050->Aze = (-sp)*MPU6050->Ax +
-                    (cp*sr)*MPU6050->Ay +
-                    (cp*cr)*MPU6050->Az - 9.80665f;
-
-
-    float dt = (float)(HAL_GetTick() - timer1) / 1000.0f;
-    timer1 = HAL_GetTick();
-
-    if (dt <= 0.0f || dt > 0.1f) dt = 0.004f;
-
-    MPU6050->GxKalman = (MPU6050->KalmanAngleX -  MPU6050->KalmanAngleXPrev) / dt;
-    MPU6050->GyKalman = (MPU6050->KalmanAngleY -  MPU6050->KalmanAngleYPrev) / dt;
-
-    MPU6050->Vxe += MPU6050->Axe * dt;
-    MPU6050->Vye += MPU6050->Aye * dt;
-    MPU6050->Vze += MPU6050->Aze * dt;
-
-    MPU6050->Xe += MPU6050->Vxe * dt;
-    MPU6050->Ye += MPU6050->Vye * dt;
-    MPU6050->Ze += MPU6050->Vze * dt;
-
-    MPU6050->KalmanAngleXPrev = MPU6050->KalmanAngleX;
-    MPU6050->KalmanAngleYPrev = MPU6050->KalmanAngleY;
-}
+//void MPU6050_bodyToEarth(MPU6050_t* MPU6050){
+//
+//    float roll_rad  = MPU6050->KalmanAngleX * (M_PI / 180.0f);
+//    float pitch_rad = MPU6050->KalmanAngleY * (M_PI / 180.0f);
+//    float yaw_rad   = MPU6050->heading * (M_PI / 180.0f);
+//
+//
+//    float cr = cosf(roll_rad);
+//    float sr = sinf(roll_rad);
+//    float cp = cosf(pitch_rad);
+//    float sp = sinf(pitch_rad);
+//    float cy = cosf(yaw_rad);
+//    float sy = sinf(yaw_rad);
+//
+//    MPU6050->Axe  = (cy*cp)*MPU6050->Ax +
+//                    (cy*sp*sr - sy*cr)*MPU6050->Ay +
+//                    (cy*sp*cr + sy*sr)*MPU6050->Az;
+//
+//    MPU6050->Aye = (sy*cp)*MPU6050->Ax +
+//                    (sy*sp*sr + cy*cr)*MPU6050->Ay +
+//                    (sy*sp*cr - cy*sr)*MPU6050->Az;
+//
+//    MPU6050->Aze = (-sp)*MPU6050->Ax +
+//                    (cp*sr)*MPU6050->Ay +
+//                    (cp*cr)*MPU6050->Az - 9.80665f;
+//
+//
+//    float dt = (float)(HAL_GetTick() - timer1) / 1000.0f;
+//    timer1 = HAL_GetTick();
+//
+//    if (dt <= 0.0f || dt > 0.1f) dt = 0.004f;
+//
+//    MPU6050->GxKalman = (MPU6050->KalmanAngleX -  MPU6050->KalmanAngleXPrev) / dt;
+//    MPU6050->GyKalman = (MPU6050->KalmanAngleY -  MPU6050->KalmanAngleYPrev) / dt;
+//
+//    MPU6050->Vxe += MPU6050->Axe * dt;
+//    MPU6050->Vye += MPU6050->Aye * dt;
+//    MPU6050->Vze += MPU6050->Aze * dt;
+//
+//    MPU6050->Xe += MPU6050->Vxe * dt;
+//    MPU6050->Ye += MPU6050->Vye * dt;
+//    MPU6050->Ze += MPU6050->Vze * dt;
+//
+//    MPU6050->KalmanAngleXPrev = MPU6050->KalmanAngleX;
+//    MPU6050->KalmanAngleYPrev = MPU6050->KalmanAngleY;
+//}

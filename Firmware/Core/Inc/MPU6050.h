@@ -47,17 +47,17 @@ typedef struct __attribute__((packed))
     float GxKalman;
     float GyKalman;
 
-    float Axe;
-    float Aye;
-    float Aze;
+//    float Axe;
+//    float Aye;
+//    float Aze;
+//
+//    float Vxe;
+//    float Vye;
+//    float Vze;
 
-    float Vxe;
-    float Vye;
-    float Vze;
-
-    float Xe;
-    float Ye;
-    float Ze;
+//    float Xe;
+//    float Ye;
+//    float Ze;
 
     float heading;
     float alt;

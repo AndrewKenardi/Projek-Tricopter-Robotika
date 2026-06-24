@@ -24,41 +24,13 @@ typedef enum{
 }calculatePidState_t;
 
 typedef struct {
-	int kpRoll;
-	int kiRoll;
-	int kdRoll;
-	int prevErrorRoll;
-	int integralRoll;
+	float kpRoll, kiRoll, kdRoll, prevErrorRoll, integralRoll;
 
-	int kpPitch;
-	int kiPitch;
-	int kdPitch;
-	int prevErrorPitch;
-	int integralPitch;
+	float kpPitch, kiPitch, kdPitch, prevErrorPitch, integralPitch;
 
-	int kpYaw;
-	int kiYaw;
-	int kdYaw;
-	int prevErrorYaw;
-	int integralYaw;
+	float kpYaw, kiYaw, kdYaw, prevErrorYaw, integralYaw;
 
-	int kpRollRate;
-	int kiRollRate;
-	int kdRollRate;
-	int prevErrorRollRate;
-	int integralRollRate;
-
-	int kpPitchRate;
-	int kiPitchRate;
-	int kdPitchRate;
-	int prevErrorPitchRate;
-	int integralPitchRate;
-
-	int kpYawRate;
-	int kiYawRate;
-	int kdYawRate;
-	int prevErrorYawRate;
-	int integralYawRate;
+	float kpYawRate, kiYawRate, kdYawRate, prevErrorYawRate, integralYawRate;
 
 	float headingTarget;
 }paramPID_t;
@@ -68,14 +40,8 @@ void MOTORCONTROLLER_motorInit();
 float MOTORCONTROLLER_PID_Update(
                  float setpoint,
                  float measurement,
-                 float dt,
-				 int integral,
-				 int prevError,
-				 int kp,
-				 int ki,
-				 int kd,
-				 bool yawClc);
-int mapu(uint16_t x, uint16_t in_min, uint16_t in_max, int out_min, int out_max);
+                 float dt, calculatePidState_t axis, paramPID_t *pid, bool yawClc);
+float mapu(uint16_t x, uint16_t in_min, uint16_t in_max, float out_min, float out_max);
 float mapf(float x,
            float in_min,
            float in_max,
